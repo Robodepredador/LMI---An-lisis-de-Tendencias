@@ -350,12 +350,12 @@
   min-height: 0;
   contain: layout style paint;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.2s;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
+  backface-visibility: hidden;
 }
 .app-shell__lado--cerrado {
   transform: translate3d(-100%, 0, 0);
-  visibility: hidden;
   pointer-events: none;
 }
 .app-shell__main {
@@ -368,6 +368,7 @@
   max-height: 100dvh;
   overflow: hidden;
   padding-left: 0;
+  contain: layout style;
 }
 .app-shell__main--con-lado {
   padding-left: 260px;

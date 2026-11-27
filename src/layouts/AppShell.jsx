@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { CONSULTAS_GRATIS, DIAGNOSTICOS_GRATIS, useApp } from '../store.js';
 import { getTenant } from '../data/tenant.js';
@@ -134,6 +134,11 @@ function Medidor({ compacto }) {
   );
 }
 
+// Aislar el Outlet con memo evita que abrir/cerrar el sidebar re-renderice la vista activa.
+const ContenidoRuta = memo(function ContenidoRuta() {
+  return <Outlet />;
+});
+
 export default function AppShell() {
   const usuario = useApp((s) => s.usuario);
   // Suscribirse a conversaciones daria la FUNCION, que nunca cambia: zustand
@@ -194,6 +199,7 @@ export default function AppShell() {
       <aside
         className={`app-shell__lado${!sidebarAbierta ? ' app-shell__lado--cerrado' : ''}`}
         aria-hidden={!sidebarAbierta}
+        inert={!sidebarAbierta}
       >
         <button className="marca" style={{ padding: '4px 6px', gap: 10 }} onClick={() => ir(esDocente ? '/docente' : '/diagnostico')}>
           <LumiLogo alto={34} />
@@ -352,7 +358,7 @@ export default function AppShell() {
               </svg>
             </button>
             {!sidebarAbierta && (
-              <button className="marca animate-fade" onClick={() => ir(esDocente ? '/docente' : '/diagnostico')}>
+              <button className="marca" onClick={() => ir(esDocente ? '/docente' : '/diagnostico')}>
                 <LumiLogo alto={32} />
                 <strong
                   style={{
@@ -454,7 +460,7 @@ export default function AppShell() {
             <MenuPerfil />
           </div>
         </header>
-        <Outlet />
+        <ContenidoRuta />
       </main>
       <Bienvenida abierto={bienvenidaAbierta} onCerrar={cerrarGuia} nombre={usuario.nombre} />
       {!esDocente && <LumiCompanero />}
