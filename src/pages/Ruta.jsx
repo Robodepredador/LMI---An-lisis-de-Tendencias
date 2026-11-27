@@ -5,6 +5,7 @@
 // el tronco tiene 2 pasos reales (Docker y Cloud), no 3.
 
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   PERFILES, PORQUE, ROLES_MOTOR, SIGUIENTE_NIVEL, nombreRol,
@@ -374,7 +375,7 @@ export default function Ruta() {
     const sinAnim = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (sinAnim) {
       setPanel(null);
-      requestAnimationFrame(() => openerRef.current?.focus?.());
+      requestAnimationFrame(() => openerRef.current?.focus?.({ preventScroll: true }));
       return;
     }
     setCerrandoPanel(true);
@@ -382,7 +383,7 @@ export default function Ruta() {
     cierreTimerRef.current = setTimeout(() => {
       setPanel(null);
       setCerrandoPanel(false);
-      requestAnimationFrame(() => openerRef.current?.focus?.());
+      requestAnimationFrame(() => openerRef.current?.focus?.({ preventScroll: true }));
     }, 280);
   };
 
@@ -394,21 +395,23 @@ export default function Ruta() {
   // Foco, atrapado con Tab y Escape del drawer
   useEffect(() => {
     if (!panel || !esPro) return undefined;
-    drawerRef.current?.focus();
+    // preventScroll evita que el navegador desplace la página hacia la derecha
+    // mientras el drawer entra con translate3d(100% -> 0).
+    drawerRef.current?.focus({ preventScroll: true });
     const onKey = (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         const sinAnim = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         if (sinAnim) {
           setPanel(null);
-          requestAnimationFrame(() => openerRef.current?.focus?.());
+          requestAnimationFrame(() => openerRef.current?.focus?.({ preventScroll: true }));
         } else {
           setCerrandoPanel(true);
           clearTimeout(cierreTimerRef.current);
           cierreTimerRef.current = setTimeout(() => {
             setPanel(null);
             setCerrandoPanel(false);
-            requestAnimationFrame(() => openerRef.current?.focus?.());
+            requestAnimationFrame(() => openerRef.current?.focus?.({ preventScroll: true }));
           }, 280);
         }
         return;
@@ -1289,8 +1292,9 @@ export default function Ruta() {
         </BloqueoPro>
       )}
 
-      {/* Drawer lateral: NUNCA se monta bajo BloqueoPro (00-reglas-del-repo.md §9) */}
-      {esPro && panel && (
+      {/* Drawer lateral: NUNCA se monta bajo BloqueoPro (00-reglas-del-repo.md §9).
+          Se monta en document.body mediante portal para que no lo afecten .panel > * ni su scroll. */}
+      {esPro && panel && createPortal(
         <>
           <div
             className={`ruta-overlay${cerrandoPanel ? ' ruta-overlay--cerrando' : ''}`}
@@ -1300,7 +1304,7 @@ export default function Ruta() {
               position: 'fixed',
               inset: 0,
               background: 'var(--bg-overlay)',
-              zIndex: 70,
+              zIndex: 90,
             }}
           />
           <aside
@@ -1320,7 +1324,7 @@ export default function Ruta() {
               boxShadow: 'var(--sombra-modal)',
               overflowY: 'auto',
               padding: 28,
-              zIndex: 71,
+              zIndex: 91,
               outline: 'none',
             }}
           >
@@ -1332,6 +1336,7 @@ export default function Ruta() {
                 position: 'absolute',
                 top: 20,
                 right: 20,
+                zIndex: 10,
                 width: 34,
                 height: 34,
                 borderRadius: '50%',
@@ -1353,7 +1358,8 @@ export default function Ruta() {
               {renderDrawerContenido()}
             </div>
           </aside>
-        </>
+        </>,
+        document.body,
       )}
       <Toast texto={toast} />
     </div>

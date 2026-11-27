@@ -368,7 +368,6 @@
   max-height: 100dvh;
   overflow: hidden;
   padding-left: 0;
-  contain: layout style;
 }
 .app-shell__main--con-lado {
   padding-left: 260px;
