@@ -32,5 +32,5 @@ export function useMotor() {
 export function destinoTrasLogin(estado = useApp.getState()) {
   const { usuario, diagnostico, docenteOpcion } = estado;
   if (usuario?.tipo === 'docente') return docenteOpcion === 'B' ? '/docente/panel' : '/docente';
-  return diagnostico ? '/chat' : '/diagnostico';
+  return diagnostico ? '/chat' : '/chat';
 }

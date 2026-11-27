@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F7F7FC;color:#17153A;font-family:'Onest',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+a{color:#4B3BFF}a:hover{color:#3326D9}
+button{font-family:inherit}
+@keyframes lmiFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes lmiPop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+</style>
+</helmet>
+
+<div style="display:flex;min-height:100vh;background:#F7F7FC;color:#17153A">
+
+<sc-if value="{{ sidebar }}" hint-placeholder-val="{{ true }}">
+<aside style="width:300px;flex:none;background:#FFFFFF;border-right:1px solid #EEEDF8;padding:24px 18px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;height:100vh;overflow:auto">
+  <button onClick="{{ irChat }}" style="display:flex;align-items:center;gap:10px;background:none;border:0;padding:0 6px;cursor:pointer;color:#17153A">
+    <span style="height:32px;display:block">{{ logo }}</span>
+    <strong style="font-size:17px;font-weight:800;letter-spacing:-.01em">LMI-U</strong>
+  </button>
+  <nav style="display:flex;flex-direction:column;gap:2px">
+    <sc-for list="{{ nav }}" as="n" hint-placeholder-count="5">
+      <button onClick="{{ n.onClick }}" style="text-align:left;border:0;cursor:pointer;padding:11px 12px;border-radius:14px;font-size:16px;color:#17153A;background:{{ n.bg }};font-weight:{{ n.fw }}" style-hover="background:#F3F2FF">{{ n.t }}</button>
+    </sc-for>
+  </nav>
+  <button onClick="{{ nuevaConsulta }}" style="border:2px solid #17153A;background:#F3F2FF;border-radius:14px;padding:10px 14px;font-size:14px;font-weight:700;color:#17153A;cursor:pointer">+ Nueva consulta</button>
+  <div style="display:flex;flex-direction:column;gap:4px">
+    <span style="font-size:11px;letter-spacing:.04em;color:#55527A;padding:0 10px 6px">HISTORIAL</span>
+    <span style="padding:6px 10px;font-size:14px;color:#17153A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">¿Cuánto gana un asistente c...</span>
+  </div>
+
+  <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px">
+    <sc-if value="{{ checklistVisible }}" hint-placeholder-val="{{ true }}">
+    <div style="padding:16px;border-radius:16px;background:#FFFFFF;border:1px solid #EEEDF8;box-shadow:0 6px 24px rgba(23,21,58,.08);display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <strong style="font-size:14px">Tus primeros pasos</strong>
+        <span style="font-size:12px;color:#55527A;font-weight:600">{{ pasosHechos }} de 5</span>
+      </div>
+      <div style="height:6px;border-radius:999px;background:#EEEDF8;overflow:hidden"><div style="height:100%;border-radius:999px;background:#4B3BFF;transition:width .4s;width:{{ pasosPct }}"></div></div>
+      <div style="display:flex;flex-direction:column;gap:2px">
+        <sc-for list="{{ pasos }}" as="p" hint-placeholder-count="5">
+          <button onClick="{{ p.onClick }}" style="display:flex;align-items:center;gap:10px;border:0;background:none;padding:6px 4px;border-radius:8px;cursor:pointer;text-align:left;font-size:13px;color:{{ p.color }};text-decoration:{{ p.deco }}" style-hover="background:#F7F7FC">
+            <span style="width:20px;height:20px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;font-weight:800;background:{{ p.dotBg }};color:{{ p.dotFg }};border:{{ p.dotBorder }}">{{ p.dot }}</span>
+            <span>{{ p.t }}</span>
+          </button>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+    <div style="padding:14px;border-radius:16px;background:#F3F2FF;border:1px solid #EEEDF8;display:flex;flex-direction:column;gap:6px">
+      <div style="display:flex;justify-content:space-between"><span style="font-size:13px;font-weight:600">Pro estudiante</span><span style="font-size:12px;color:#55527A">∞</span></div>
+      <span style="font-size:12px;color:#55527A;line-height:1.4">Todo desbloqueado · renovación mensual</span>
+    </div>
+  </div>
+</aside>
+</sc-if>
+
+<main style="flex:1;min-width:0;display:flex;flex-direction:column">
+  <header style="height:76px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 28px;border-bottom:1px solid #EEEDF8;background:#F7F7FC;position:sticky;top:0;z-index:20">
+    <button onClick="{{ toggleSidebar }}" aria-label="Alternar barra lateral" style="background:none;border:0;cursor:pointer;padding:6px 8px;border-radius:8px;color:#55527A;display:flex" style-hover="background:#F3F2FF;color:#17153A">{{ ic.panel }}</button>
+    <div style="display:flex;gap:12px;align-items:center">
+      <button onClick="{{ abrirGuia }}" style="display:flex;align-items:center;gap:6px;background:#FFFFFF;border:1px solid #EEEDF8;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;color:#17153A;cursor:pointer" style-hover="border-color:#4B3BFF">{{ ic.help }} Ver guía</button>
+      <span style="background:#C6F24E;color:#2F3A0E;border-radius:999px;padding:7px 18px;font-size:13px;font-weight:700">Pro</span>
+      <span style="width:40px;height:40px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 3px rgba(23,21,58,.12);display:grid;place-items:center;font-size:14px;font-weight:700">FL</span>
+    </div>
+  </header>
+
+  <sc-if value="{{ isChat }}" hint-placeholder-val="{{ true }}">
+  <section data-screen-label="Consultar a Lumi" style="flex:1;display:flex;flex-direction:column;max-width:820px;width:100%;margin:0 auto;padding:40px 28px 28px;gap:20px">
+    <sc-if value="{{ chatVacio }}" hint-placeholder-val="{{ true }}">
+      <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;animation:lmiFade .4s ease-out">
+        <span style="height:120px;display:block">{{ lumi }}</span>
+        <h1 style="font-family:'Bricolage Grotesque',sans-serif;font-size:40px;font-weight:700;letter-spacing:-.02em;margin:0">Hola, Frank. ¿Qué quieres saber del mercado?</h1>
+        <p style="margin:0;font-size:16px;color:#55527A;max-width:520px;line-height:1.5">Pregúntame por sueldos, skills o empresas. Respondo con los avisos activos en Perú.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:640px">
+          <sc-for list="{{ sugerenciasChat }}" as="s" hint-placeholder-count="3">
+            <button onClick="{{ s.onClick }}" style="padding:10px 16px;border-radius:999px;background:#FFFFFF;border:1px solid #EEEDF8;font-size:14px;font-weight:600;color:#17153A;cursor:pointer" style-hover="border-color:#4B3BFF">{{ s.t }}</button>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ chatConMsgs }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1;display:flex;flex-direction:column;gap:14px">
+        <sc-for list="{{ msgs }}" as="m" hint-placeholder-count="2">
+          <div style="display:flex;gap:10px;align-items:flex-start;animation:lmiFade .3s ease-out;justify-content:{{ m.justify }}">
+            <sc-if value="{{ m.esLumi }}" hint-placeholder-val="{{ false }}"><span style="width:36px;height:36px;flex:none;display:block">{{ logo }}</span></sc-if>
+            <div style="max-width:78%;padding:12px 16px;border-radius:18px;font-size:15px;line-height:1.55;background:{{ m.bg }};color:{{ m.fg }};border:{{ m.border }}">{{ m.t }}</div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+    <div style="display:flex;gap:10px;align-items:center;background:#FFFFFF;border:1px solid #928BC0;border-radius:999px;padding:6px 6px 6px 20px;box-shadow:0 6px 24px rgba(23,21,58,.08)">
+      <input value="{{ chatTxt }}" onChange="{{ onChatTxt }}" onKeyDown="{{ onChatKey }}" placeholder="Escribe tu pregunta para Lumi" style="flex:1;border:0;outline:0;font:inherit;font-size:15px;background:transparent;color:#17153A">
+      <button onClick="{{ enviarChat }}" aria-label="Enviar" style="width:44px;height:44px;border-radius:50%;border:0;background:#4B3BFF;color:#FFFFFF;display:grid;place-items:center;cursor:pointer" style-hover="background:#3326D9">{{ ic.send }}</button>
+    </div>
+  </section>
+  </sc-if>
+
+  <sc-if value="{{ isGate }}" hint-placeholder-val="{{ false }}">
+  <section style="flex:1;display:flex;align-items:center;justify-content:center;padding:48px 28px">
+    <div style="max-width:560px;background:#FFFFFF;border:1px solid #EEEDF8;border-radius:28px;padding:40px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;animation:lmiFade .4s ease-out">
+      <span style="height:110px;display:block">{{ lumi }}</span>
+      <span style="font-size:13px;font-weight:700;letter-spacing:.06em;color:#4B3BFF">{{ gateEti }}</span>
+      <h2 style="font-family:'Bricolage Grotesque',sans-serif;font-size:30px;font-weight:700;margin:0;letter-spacing:-.01em;text-wrap:balance">Primero, deja que lea tu CV</h2>
+      <p style="margin:0;font-size:15px;line-height:1.55;color:#55527A;text-wrap:pretty">Para ordenar ofertas, armar tu ruta y adaptar tu CV necesito saber qué sabes hoy. Toma menos de un minuto.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+        <button onClick="{{ irDiag }}" style="background:#4B3BFF;color:#FFFFFF;border:0;border-radius:999px;padding:14px 26px;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 8px 24px rgba(75,59,255,.3)" style-hover="background:#3326D9">Subir mi CV</button>
+        <button onClick="{{ usarDemo }}" style="background:transparent;border:2px solid #17153A;color:#17153A;border-radius:999px;padding:12px 22px;font-weight:700;font-size:15px;cursor:pointer">Usar el CV de ejemplo</button>
+      </div>
+    </div>
+  </section>
+  </sc-if>
+
+  <sc-if value="{{ isDiag }}" hint-placeholder-val="{{ false }}">
+  <section data-screen-label="Mi diagnóstico" style="max-width:1100px;width:100%;margin:0 auto;padding:44px 28px 80px;display:flex;flex-direction:column;gap:28px">
+    <div style="display:flex;gap:20px;align-items:center">
+      <span style="height:84px;width:84px;flex:none;display:block">{{ lumi }}</span>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <span style="font-size:13px;font-weight:700;letter-spacing:.06em;color:#4B3BFF">MI DIAGNÓSTICO · MENOS DE UN MINUTO</span>
+        <h1 style="font-family:'Bricolage Grotesque',sans-serif;font-size:clamp(30px,4vw,46px);font-weight:700;letter-spacing:-.02em;line-height:1.12;margin:0;text-wrap:balance">{{ diagTitulo }}</h1>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px">
+      <sc-for list="{{ stepper }}" as="s" hint-placeholder-count="3">
+        <div style="display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:20px;background:{{ s.bg }};border:{{ s.border }}">
+          <span style="width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:700;background:{{ s.dotBg }};color:{{ s.dotFg }}">{{ s.dot }}</span>
+          <span style="font-size:14.5px;font-weight:{{ s.fw }};color:#17153A">{{ s.t }}</span>
+        </div>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{ faseSubir }}" hint-placeholder-val="{{ true }}">
+      <div style="display:flex;flex-direction:column;gap:14px;animation:lmiFade .35s ease-out">
+        <div onDragOver="{{ onDragOver }}" onDragLeave="{{ onDragLeave }}" onDrop="{{ onDrop }}" onClick="{{ elegirArchivo }}" role="button" tabindex="0" style="display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:52px 24px;border-radius:24px;cursor:pointer;transition:all .2s;border:{{ dropBorder }};background:{{ dropBg }};transform:{{ dropScale }}">
+          <span style="width:60px;height:60px;border-radius:50%;background:#FFFFFF;border:1px solid #EEEDF8;display:grid;place-items:center;color:#4B3BFF">{{ ic.upload }}</span>
+          <strong style="font-size:18px">{{ dropTitulo }}</strong>
+          <span style="font-size:14px;color:#55527A">o haz clic para elegirlo · PDF, hasta 5 MB · solo lo uso para tu diagnóstico</span>
+        </div>
+        <input type="file" accept="application/pdf" ref="{{ fileRef }}" onChange="{{ onFile }}" style="display:none">
+        <sc-if value="{{ hayError }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;gap:10px;align-items:center;padding:12px 16px;border-radius:14px;background:#FFE6DF;color:#B23A1E;font-size:14px;font-weight:600">{{ err }}</div>
+        </sc-if>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:14px;color:#55527A">
+          <span>¿No tienes tu CV a la mano?</span>
+          <button onClick="{{ usarDemo }}" style="background:none;border:0;padding:0;font-size:14px;font-weight:700;color:#4B3BFF;cursor:pointer">Probar con el CV de ejemplo de Frank</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ faseEscaneo }}" hint-placeholder-val="{{ false }}">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px;align-items:start;animation:lmiFade .35s ease-out">
+        <div style="position:relative;height:440px;background:#FFFFFF;border:1px solid #EEEDF8;border-radius:16px;box-shadow:0 6px 24px rgba(23,21,58,.08);padding:22px 20px;overflow:hidden;font-size:6.6px;line-height:1.5;color:#55527A">
+          <div style="text-align:center;font-weight:800;font-size:10px;color:#17153A">Frank Li Figueroa Rodríguez</div>
+          <div style="text-align:center;margin-bottom:8px">+51 910981285 | frankfrodriguez12@gmail.com | LinkedIn</div>
+          <div style="font-weight:800;color:#17153A;border-bottom:1px solid #EEEDF8;margin-bottom:3px">EDUCACIÓN</div>
+          <div>Universidad San Ignacio de Loyola (USIL) – Lima, Perú · Marzo 2023 – Presente</div>
+          <div style="margin-bottom:6px">Ingeniería de Sistema de Información</div>
+          <div style="font-weight:800;color:#17153A;border-bottom:1px solid #EEEDF8;margin-bottom:3px">PERFIL</div>
+          <div style="margin-bottom:6px">Estudiante de Ingeniería de Sistemas de Información con experiencia en el desarrollo de aplicaciones web utilizando Spring Boot, Angular y bases de datos relacionales. Participante activo en proyectos académicos de investigación y desarrollo de software, con interés en arquitectura de sistemas, desarrollo backend e inteligencia artificial aplicada.</div>
+          <div style="font-weight:800;color:#17153A;border-bottom:1px solid #EEEDF8;margin-bottom:3px">EXPERIENCIA TÉCNICA Y PROYECTOS</div>
+          <div style="font-weight:700;color:#17153A">Sistema web de gestión de cadena de suministros</div>
+          <div>• Diseñé y desarrollé una aplicación web completa para optimizar el control de inventarios.</div>
+          <div>• Backend: Implementé una API REST con Spring Boot, aplicando arquitectura por capas. Frontend: Angular (TypeScript).</div>
+          <div style="margin-bottom:4px">• Base de datos: Modelé e implementé el esquema relacional en MySQL.</div>
+          <div style="font-weight:700;color:#17153A">Sistema de procesamiento de voz cliente-servidor para control domótico</div>
+          <div>• Desplegué una interfaz usando HTML, CSS y JavaScript con Ngrok.</div>
+          <div style="margin-bottom:4px">• Implementé el Backend con Python y el API Cloud Speech-to-text de Google.</div>
+          <div style="font-weight:700;color:#17153A">Servidor web de auto hosting en Debian 13 (Linux)</div>
+          <div style="margin-bottom:6px">• Configuré Apache y dos máquinas virtuales independientes.</div>
+          <div style="font-weight:800;color:#17153A;border-bottom:1px solid #EEEDF8;margin-bottom:3px">HABILIDADES TÉCNICAS</div>
+          <div>Lenguajes: Java, TypeScript/JavaScript, Python, SQL, C/C++</div>
+          <div>Frameworks: Spring Boot, FastAPI, Angular, Hibernate</div>
+          <div style="margin-bottom:6px">Herramientas: PostgreSQL, MySQL, Git, Docker (conceptos)</div>
+          <div style="font-weight:800;color:#17153A;border-bottom:1px solid #EEEDF8;margin-bottom:3px">LOGROS Y ACTIVIDADES</div>
+          <div>IEEE Computer Society USIL · Training Camp UPC 2025 (4to lugar)</div>
+          <div>Idiomas: Español (Nativo), Inglés (Intermedio B1)</div>
+          <div style="position:absolute;left:0;right:0;top:0;background:linear-gradient(180deg,rgba(75,59,255,0) 0%,rgba(75,59,255,.10) 100%);pointer-events:none;height:{{ scanTop }}"></div>
+          <div style="position:absolute;left:0;right:0;height:2px;background:#4B3BFF;box-shadow:0 0 14px 2px rgba(75,59,255,.55);top:{{ scanTop }}"></div>
+          <sc-for list="{{ marcas }}" as="mk" hint-placeholder-count="0">
+            <span style="position:absolute;right:10px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;animation:lmiPop .35s ease-out;top:{{ mk.top }};background:{{ mk.bg }};color:{{ mk.fg }}">{{ mk.k }}</span>
+          </sc-for>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:22px">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <span style="font-size:13px;color:#55527A">{{ archivo }}</span>
+            <strong style="font-size:22px;font-family:'Bricolage Grotesque',sans-serif">Lumi está leyendo tu CV</strong>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <sc-for list="{{ etapas }}" as="e" hint-placeholder-count="4">
+              <div style="display:flex;gap:12px;align-items:center;font-size:15px;color:{{ e.color }}">
+                <span style="width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;font-weight:800;background:{{ e.dotBg }};color:{{ e.dotFg }};border:{{ e.dotBorder }}">{{ e.dot }}</span>
+                <span style="font-weight:{{ e.fw }}">{{ e.t }}</span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <span style="font-size:13px;font-weight:700;letter-spacing:.05em;color:#55527A">SKILLS ENCONTRADAS · {{ marcasN }}</span>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;min-height:40px">
+              <sc-for list="{{ marcas }}" as="mk" hint-placeholder-count="0">
+                <span style="padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600;animation:lmiPop .35s ease-out;background:{{ mk.chipBg }};color:{{ mk.chipFg }}">{{ mk.k }}</span>
+              </sc-for>
+            </div>
+          </div>
+          <div style="height:8px;border-radius:999px;background:#EEEDF8;overflow:hidden"><div style="height:100%;background:#4B3BFF;border-radius:999px;width:{{ scanTop }}"></div></div>
+          <button onClick="{{ cancelarEscaneo }}" style="align-self:flex-start;background:none;border:0;padding:0;font-size:14px;font-weight:700;color:#55527A;cursor:pointer;text-decoration:underline">Cancelar y elegir otro archivo</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ faseRevisar }}" hint-placeholder-val="{{ false }}">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;align-items:start;animation:lmiFade .35s ease-out">
+        <div style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:16px">
+          <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap">
+            <div style="display:flex;flex-direction:column;gap:4px">
+              <strong style="font-size:18px">Encontré {{ skillsN }} skills en tu CV</strong>
+              <span style="font-size:13.5px;color:#55527A">Toca una para ver dónde la vi. Quita las que no reconozcas.</span>
+            </div>
+            <button onClick="{{ volverSubir }}" style="padding:8px 14px;border-radius:999px;background:#FFFFFF;border:1px solid #EEEDF8;font-size:13px;font-weight:600;color:#17153A;cursor:pointer">Cambiar archivo</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <sc-for list="{{ chipsDetect }}" as="c" hint-placeholder-count="10">
+              <button onClick="{{ c.onClick }}" style="padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;background:{{ c.bg }};color:{{ c.fg }};border:{{ c.border }};text-decoration:{{ c.deco }}">{{ c.k }}</button>
+            </sc-for>
+          </div>
+          <sc-if value="{{ hayFuente }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:16px;background:#F3F2FF;animation:lmiFade .25s ease-out">
+              <span style="font-size:12px;font-weight:700;letter-spacing:.05em;color:#4B3BFF">DÓNDE VI {{ fuente.k }}</span>
+              <span style="font-size:14px;line-height:1.5;font-style:italic">{{ fuente.src }}</span>
+              <button onClick="{{ fuente.onToggle }}" style="align-self:flex-start;background:none;border:0;padding:0;font-size:13px;font-weight:700;color:#4B3BFF;cursor:pointer">{{ fuente.accion }}</button>
+            </div>
+          </sc-if>
+          <div style="display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;border:1px solid #EEEDF8">
+            <strong style="font-size:14.5px">Tu CV dice «Docker (conceptos)». ¿Lo usaste en algún proyecto?</strong>
+            <span style="font-size:13px;color:#55527A">Solo cuento lo que puedas defender en una entrevista.</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button onClick="{{ dockerSi }}" style="padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;border:0;background:{{ dockerSiBg }};color:{{ dockerSiFg }}">Sí, lo usé</button>
+              <button onClick="{{ dockerNo }}" style="padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;border:0;background:{{ dockerNoBg }};color:{{ dockerNoFg }}">Solo conceptos</button>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <strong style="font-size:14.5px">¿También sabes…?</strong>
+            <span style="font-size:13px;color:#55527A">No las vi en tu CV. Márcalas solo si las has usado.</span>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <sc-for list="{{ chipsSug }}" as="c" hint-placeholder-count="4">
+                <button onClick="{{ c.onClick }}" style="padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;background:{{ c.bg }};color:{{ c.fg }};border:{{ c.border }}">{{ c.t }}</button>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:18px">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <span style="font-size:12px;font-weight:700;letter-spacing:.05em;color:#55527A">TU CV APUNTA A</span>
+            <div style="display:flex;align-items:center;gap:12px;padding:16px;border-radius:16px;border:2px solid #4B3BFF">
+              <div style="display:flex;flex-direction:column;gap:2px;flex:1">
+                <strong style="font-size:17px">Desarrollador Backend Jr</strong>
+                <span style="font-size:13px;color:#55527A">Spring Boot, APIs REST y SQL pesan más en tus proyectos</span>
+              </div>
+              <span style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:#C6F24E;color:#2F3A0E">Sugerido</span>
+            </div>
+            <button onClick="{{ irRutaRamas }}" style="align-self:flex-start;background:none;border:0;padding:0;font-size:13px;font-weight:700;color:#4B3BFF;cursor:pointer">¿Te interesa otro rol? Míralo en tu ruta</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <span style="font-size:12px;font-weight:700;letter-spacing:.05em;color:#55527A">¿DÓNDE BUSCAS?</span>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <sc-for list="{{ chipsCiudad }}" as="c" hint-placeholder-count="4">
+                <button onClick="{{ c.onClick }}" style="padding:9px 16px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;border:0;background:{{ c.bg }};color:{{ c.fg }}">{{ c.t }} · {{ c.n }}</button>
+              </sc-for>
+            </div>
+            <sc-if value="{{ sinCiudad }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;color:#B23A1E">Elige al menos una ciudad para compararte con su mercado.</span></sc-if>
+          </div>
+          <button onClick="{{ verDiagnostico }}" style="border:0;border-radius:999px;padding:15px 26px;font-weight:700;font-size:16px;cursor:pointer;background:{{ ctaDiagBg }};color:{{ ctaDiagFg }};box-shadow:{{ ctaDiagShadow }}">{{ ctaDiagTxt }}</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ faseResultado }}" hint-placeholder-val="{{ false }}">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;animation:lmiFade .4s ease-out">
+        <div style="background:#17153A;color:#D6D3F5;border-radius:28px;padding:32px;display:flex;flex-direction:column;gap:20px">
+          <div style="display:flex;gap:22px;align-items:center">
+            <div style="width:132px;height:132px;border-radius:50%;flex:none;display:grid;place-items:center;background:{{ res.ringBg }}">
+              <div style="width:104px;height:104px;border-radius:50%;background:#17153A;display:grid;place-items:center"><span style="font-family:'Bricolage Grotesque',sans-serif;font-size:38px;font-weight:800;color:#FFFFFF">{{ res.pct }}%</span></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <span style="font-size:12px;font-weight:700;letter-spacing:.06em;color:#C6F24E">TU MATCH CON EL MERCADO</span>
+              <strong style="font-size:22px;color:#FFFFFF;line-height:1.25">Calzas con {{ res.n }} de {{ res.t }} ofertas de Backend Jr</strong>
+              <span style="font-size:14px">en {{ res.ciudades }} · cumples todas sus obligatorias</span>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:16px;background:#221F52">
+            <span style="font-size:13px;color:#D6D3F5">Lo que más te abre puertas</span>
+            <strong style="font-size:17px;color:#FFFFFF">{{ res.siguiente }}</strong>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button onClick="{{ irOfertas }}" style="background:#C6F24E;color:#2F3A0E;border:0;border-radius:999px;padding:14px 24px;font-weight:800;font-size:15px;cursor:pointer">Ver mis {{ res.hoy }} ofertas para postular hoy</button>
+            <button onClick="{{ irRuta }}" style="background:transparent;color:#FFFFFF;border:2px solid #FFFFFF;border-radius:999px;padding:12px 22px;font-weight:700;font-size:15px;cursor:pointer">Ver mi ruta</button>
+          </div>
+        </div>
+        <div style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:14px">
+          <strong style="font-size:16px">Tu perfil para este diagnóstico</strong>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <sc-for list="{{ skillsPerfil }}" as="k" hint-placeholder-count="8">
+              <span style="padding:7px 13px;border-radius:999px;font-size:13px;font-weight:600;background:#C6F24E;color:#2F3A0E">✓ {{ k }}</span>
+            </sc-for>
+          </div>
+          <span style="font-size:13px;color:#55527A;line-height:1.5">Leído de {{ archivo }}. Puedes rehacerlo cuando actualices tu CV.</span>
+          <button onClick="{{ rehacer }}" style="align-self:flex-start;background:transparent;border:2px solid #17153A;color:#17153A;border-radius:999px;padding:9px 18px;font-weight:700;font-size:14px;cursor:pointer">Subir otra versión de mi CV</button>
+        </div>
+      </div>
+    </sc-if>
+  </section>
+  </sc-if>
+
+  <sc-if value="{{ isOfertas }}" hint-placeholder-val="{{ false }}">
+  <section data-screen-label="Ofertas para mí" style="max-width:1280px;width:100%;margin:0 auto;padding:40px 28px 80px;display:flex;flex-direction:column;gap:22px">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <span style="font-size:13px;font-weight:700;letter-spacing:.06em;color:#4B3BFF">OFERTAS PARA MÍ · BACKEND JR</span>
+      <h1 style="font-family:'Bricolage Grotesque',sans-serif;font-size:clamp(30px,4vw,44px);font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0">{{ ofTitulo }}</h1>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:15px;color:#55527A">
+        <span>{{ ofSub }}</span>
+        <button onClick="{{ toggleInfo }}" style="background:none;border:0;padding:0;font-size:14px;font-weight:700;color:#4B3BFF;cursor:pointer">¿De dónde salen?</button>
+      </div>
+      <sc-if value="{{ info }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:14px 18px;border-radius:16px;background:#F3F2FF;font-size:14px;line-height:1.55;color:#17153A;max-width:820px">De las {{ res.t }} ofertas activas en tus ciudades calzas con {{ res.n }}. Aquí ves los 8 avisos que ya tenemos con su texto completo, ordenados por cuánto cumples de sus requisitos obligatorios.</div>
+      </sc-if>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #EEEDF8">
+      <div style="display:flex;gap:4px">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+          <button onClick="{{ t.onClick }}" style="background:none;border:0;padding:12px 14px;font-size:15px;cursor:pointer;color:#17153A;font-weight:{{ t.fw }};border-bottom:{{ t.bb }};margin-bottom:-1px">{{ t.t }} <span style="font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#EEEDF8;color:#55527A">{{ t.n }}</span></button>
+        </sc-for>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;padding-bottom:8px">
+        <sc-for list="{{ filtros }}" as="f" hint-placeholder-count="4">
+          <button onClick="{{ f.onClick }}" style="padding:7px 13px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;border:0;background:{{ f.bg }};color:{{ f.fg }}">{{ f.t }}</button>
+        </sc-for>
+        <button onClick="{{ toggleOrden }}" style="padding:7px 13px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;background:#FFFFFF;border:1px solid #EEEDF8;color:#17153A">Orden: {{ ordenTxt }}</button>
+      </div>
+    </div>
+
+    <sc-if value="{{ listaVacia }}" hint-placeholder-val="{{ false }}">
+      <div style="padding:48px 24px;border-radius:24px;background:#FFFFFF;border:1px dashed #928BC0;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center">
+        <strong style="font-size:17px">{{ vacio.t }}</strong>
+        <span style="font-size:14px;color:#55527A;max-width:420px">{{ vacio.d }}</span>
+        <button onClick="{{ vacio.onClick }}" style="margin-top:6px;background:transparent;border:2px solid #17153A;color:#17153A;border-radius:999px;padding:9px 18px;font-weight:700;font-size:14px;cursor:pointer">{{ vacio.cta }}</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ hayLista }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+      <div style="flex:1 1 300px;max-width:440px;min-width:0;display:flex;flex-direction:column;gap:10px">
+        <sc-for list="{{ cards }}" as="o" hint-placeholder-count="5">
+          <div onClick="{{ o.onClick }}" style="display:flex;gap:14px;padding:16px;border-radius:20px;background:#FFFFFF;cursor:pointer;transition:border-color .15s;border:{{ o.border }};box-shadow:{{ o.shadow }}" style-hover="border-color:#928BC0">
+            <span style="width:44px;height:44px;border-radius:12px;flex:none;display:grid;place-items:center;color:#FFFFFF;font-weight:800;font-size:18px;background:{{ o.logoBg }}">{{ o.ini }}</span>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+              <strong style="font-size:15.5px;line-height:1.3">{{ o.puesto }}</strong>
+              <span style="font-size:13px;color:#55527A">{{ o.empresa }} · {{ o.ciudad }} · {{ o.modalidad }}</span>
+              <span style="font-size:13.5px;font-weight:700">{{ o.sueldo }}</span>
+              <span style="font-size:12.5px;font-weight:600;margin-top:2px;color:{{ o.lineaColor }}">{{ o.linea }}</span>
+              <div style="display:flex;gap:8px;font-size:12px;color:#55527A;margin-top:2px">
+                <span>{{ o.portal }} · {{ o.hace }}</span>
+                <sc-if value="{{ o.guardada }}" hint-placeholder-val="{{ false }}"><span style="font-weight:700;color:#4B3BFF">· Guardada</span></sc-if>
+                <sc-if value="{{ o.postulada }}" hint-placeholder-val="{{ false }}"><span style="font-weight:700;color:#5A7D0C">· Postulaste</span></sc-if>
+              </div>
+            </div>
+            <div style="width:54px;height:54px;border-radius:50%;flex:none;display:grid;place-items:center;background:{{ o.ringBg }}">
+              <span style="width:44px;height:44px;border-radius:50%;background:#FFFFFF;display:grid;place-items:center;font-size:13px;font-weight:800">{{ o.pct }}%</span>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+
+      <article style="flex:2 1 380px;min-width:0;position:sticky;top:96px;background:#FFFFFF;border:1px solid #EEEDF8;border-radius:24px;overflow:hidden;display:flex;flex-direction:column;max-height:calc(100vh - 116px)">
+        <div style="padding:24px 28px 18px;border-bottom:1px solid #EEEDF8;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;gap:12px;align-items:center">
+            <span style="width:48px;height:48px;border-radius:12px;flex:none;display:grid;place-items:center;color:#FFFFFF;font-weight:800;font-size:20px;background:{{ d.logoBg }}">{{ d.ini }}</span>
+            <div style="display:flex;flex-direction:column;gap:2px">
+              <strong style="font-size:15px">{{ d.empresa }}</strong>
+              <span style="font-size:13px;color:#55527A">{{ d.ciudad }} · publicado en {{ d.portal }} {{ d.hace }}</span>
+            </div>
+          </div>
+          <h2 style="font-family:'Bricolage Grotesque',sans-serif;font-size:28px;font-weight:700;letter-spacing:-.01em;margin:0;line-height:1.15">{{ d.puesto }}</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <span style="font-size:18px;font-weight:800">{{ d.sueldo }}</span><span style="font-size:13px;color:#55527A">al mes</span>
+            <span style="padding:5px 12px;border-radius:999px;border:1px solid #EEEDF8;font-size:13px">{{ d.modalidad }}</span>
+            <span style="padding:5px 12px;border-radius:999px;border:1px solid #EEEDF8;font-size:13px">Tiempo completo</span>
+          </div>
+          <sc-if value="{{ d.preguntar }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:16px;background:#17153A;color:#FFFFFF;animation:lmiFade .3s ease-out">
+              <span style="width:34px;height:34px;flex:none;display:block">{{ logo }}</span>
+              <span style="flex:1;min-width:180px;font-size:14px;font-weight:600">¿Pudiste postular en {{ d.portal }}?</span>
+              <button onClick="{{ d.siPostule }}" style="background:#C6F24E;color:#2F3A0E;border:0;border-radius:999px;padding:8px 16px;font-weight:800;font-size:13px;cursor:pointer">Sí, postulé</button>
+              <button onClick="{{ d.noPostule }}" style="background:transparent;color:#FFFFFF;border:1px solid #D6D3F5;border-radius:999px;padding:7px 14px;font-weight:700;font-size:13px;cursor:pointer">Todavía no</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{ d.postulada }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:14px;background:#EAF7E0;font-size:14px;color:#2F3A0E">
+              <strong style="flex:1">✓ Postulaste a esta oferta. La encuentras en «Postuladas».</strong>
+              <button onClick="{{ d.deshacerPost }}" style="background:none;border:0;padding:0;font-weight:700;font-size:13px;color:#2F3A0E;cursor:pointer;text-decoration:underline">Deshacer</button>
+            </div>
+          </sc-if>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <sc-if value="{{ d.primEsLink }}" hint-placeholder-val="{{ true }}">
+              <a href="{{ d.url }}" target="_blank" rel="noopener noreferrer" onClick="{{ d.onPostular }}" style="display:inline-flex;align-items:center;gap:8px;background:#4B3BFF;color:#FFFFFF;border-radius:999px;padding:12px 22px;font-weight:700;font-size:15px;text-decoration:none;box-shadow:0 8px 24px rgba(75,59,255,.3)">Postular en {{ d.portal }} {{ ic.ext }}</a>
+            </sc-if>
+            <sc-if value="{{ d.primEsRuta }}" hint-placeholder-val="{{ false }}">
+              <button onClick="{{ d.onAprender }}" style="background:#4B3BFF;color:#FFFFFF;border:0;border-radius:999px;padding:12px 22px;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 8px 24px rgba(75,59,255,.3)">Aprender {{ d.falta1 }} · {{ d.falta1Horas }} h</button>
+              <a href="{{ d.url }}" target="_blank" rel="noopener noreferrer" onClick="{{ d.onPostular }}" style="display:inline-flex;align-items:center;gap:6px;background:transparent;border:2px solid #17153A;color:#17153A;border-radius:999px;padding:10px 18px;font-weight:700;font-size:14px;text-decoration:none">Postular igual {{ ic.ext }}</a>
+            </sc-if>
+            <button onClick="{{ d.onAdaptar }}" style="background:transparent;border:2px solid #17153A;color:#17153A;border-radius:999px;padding:10px 18px;font-weight:700;font-size:14px;cursor:pointer">Ajustar mi CV para esta oferta</button>
+            <button onClick="{{ d.onGuardar }}" style="display:inline-flex;align-items:center;gap:6px;background:{{ d.guardarBg }};border:1px solid #EEEDF8;color:{{ d.guardarFg }};border-radius:999px;padding:10px 16px;font-weight:700;font-size:14px;cursor:pointer">{{ ic.bookmark }} {{ d.guardarTxt }}</button>
+          </div>
+        </div>
+
+        <div style="overflow:auto;padding:22px 28px 28px;display:flex;flex-direction:column;gap:24px">
+          <div style="display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:20px;background:{{ d.boxBg }}">
+            <div style="display:flex;gap:16px;align-items:center">
+              <div style="width:72px;height:72px;border-radius:50%;flex:none;display:grid;place-items:center;background:{{ d.ringBg }}">
+                <span style="width:58px;height:58px;border-radius:50%;background:#FFFFFF;display:grid;place-items:center;font-size:18px;font-weight:800">{{ d.pct }}%</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <span style="font-size:12px;font-weight:700;letter-spacing:.05em;color:#55527A">CÓMO CALZAS</span>
+                <strong style="font-size:16px;line-height:1.35">{{ d.veredicto }}</strong>
+                <span style="font-size:13px;color:#55527A">{{ d.resumen }}</span>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column">
+              <sc-for list="{{ d.reqs }}" as="r" hint-placeholder-count="4">
+                <div style="display:flex;flex-direction:column;gap:4px;padding:12px 0;border-top:1px solid rgba(23,21,58,.08)">
+                  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                    <strong style="font-size:14.5px">{{ r.k }}</strong>
+                    <span style="font-size:12px;color:#55527A">{{ r.tipo }}</span>
+                    <span style="margin-left:auto;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:{{ r.bg }};color:{{ r.fg }}">{{ r.estado }}</span>
+                  </div>
+                  <span style="font-size:13.5px;color:#55527A;font-style:italic;line-height:1.5">«{{ r.f }}»</span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <strong style="font-size:17px">Acerca del empleo</strong>
+            <p style="margin:0;font-size:14.5px;line-height:1.6">{{ d.intro }}</p>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <strong style="font-size:17px">Responsabilidades</strong>
+            <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14.5px;line-height:1.55">
+              <sc-for list="{{ d.resp }}" as="x" hint-placeholder-count="3"><li>{{ x }}</li></sc-for>
+            </ul>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <strong style="font-size:17px">Beneficios</strong>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <sc-for list="{{ d.beneficios }}" as="x" hint-placeholder-count="3"><span style="padding:7px 13px;border-radius:999px;background:#F3F2FF;font-size:13.5px">{{ x }}</span></sc-for>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:20px;border:1px solid #EEEDF8">
+            <strong style="font-size:17px">Sobre {{ d.empresa }}</strong>
+            <p style="margin:0;font-size:14.5px;line-height:1.6;color:#55527A">{{ d.sobre }}</p>
+          </div>
+        </div>
+      </article>
+    </div>
+    </sc-if>
+  </section>
+  </sc-if>
+
+  <sc-if value="{{ isRuta }}" hint-placeholder-val="{{ false }}">
+  <section data-screen-label="Ruta de aprendizaje" style="max-width:1200px;width:100%;margin:0 auto;padding:40px 28px 100px;display:flex;flex-direction:column;gap:26px">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <span style="font-size:13px;font-weight:700;letter-spacing:.06em;color:#4B3BFF">RUTA DE APRENDIZAJE</span>
+      <h1 style="font-family:'Bricolage Grotesque',sans-serif;font-size:clamp(30px,4vw,44px);font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0;text-wrap:balance">Tu camino a Backend Jr, y lo que hay más allá</h1>
+      <p style="margin:0;font-size:16px;color:#55527A;line-height:1.5;max-width:760px">Hoy calzas con el {{ res.pct }}% de las ofertas. Cada paso del tronco suma ofertas; las ramas son roles a los que ya estás a medio camino. Toca cualquier nodo.</p>
+    </div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:#55527A">
+      <span style="display:flex;gap:6px;align-items:center"><span style="width:14px;height:14px;border-radius:4px;background:#C6F24E"></span>Lo tienes</span>
+      <span style="display:flex;gap:6px;align-items:center"><span style="width:14px;height:14px;border-radius:4px;background:#4B3BFF"></span>Siguiente paso</span>
+      <span style="display:flex;gap:6px;align-items:center"><span style="width:14px;height:14px;border-radius:4px;border:2px solid #4B3BFF;background:#FFFFFF"></span>Aprendiendo</span>
+      <span style="display:flex;gap:6px;align-items:center"><span style="width:14px;height:14px;border-radius:4px;border:1px solid #928BC0;background:#FFFFFF"></span>Pendiente</span>
+      <span style="display:flex;gap:6px;align-items:center"><span style="width:18px;border-top:2px dashed #928BC0"></span>Otro rol</span>
+    </div>
+
+    <div style="display:grid;grid-template-columns:minmax(150px,1fr) 28px minmax(210px,320px) 28px minmax(150px,1fr);align-items:center">
+      <div></div><div></div>
+      <div style="display:flex;flex-direction:column;align-items:center">
+        <div style="padding:14px 20px;border-radius:16px;background:#17153A;color:#FFFFFF;text-align:center;width:100%">
+          <span style="font-size:11px;font-weight:700;letter-spacing:.06em;color:#C6F24E">TU META</span>
+          <strong style="display:block;font-size:18px;font-family:'Bricolage Grotesque',sans-serif">Desarrollador Backend Jr</strong>
+        </div>
+      </div>
+      <div></div><div></div>
+
+      <div style="display:flex;justify-content:flex-end;padding-top:28px">
+        <button onClick="{{ ramas.fe.onClick }}" style="width:100%;max-width:280px;text-align:left;padding:14px 16px;border-radius:16px;background:#FFFFFF;border:2px dashed #928BC0;cursor:pointer;display:flex;flex-direction:column;gap:4px" style-hover="border-color:#4B3BFF">
+          <strong style="font-size:15px;color:#17153A">{{ ramas.fe.nombre }}</strong>
+          <span style="font-size:12.5px;color:#4B3BFF;font-weight:700">{{ ramas.fe.dist }}</span>
+          <span style="font-size:12px;color:#55527A">{{ ramas.fe.ofertas }} ofertas activas</span>
+        </button>
+      </div>
+      <div style="border-top:2px dashed #928BC0;margin-top:28px"></div>
+      <div style="display:flex;flex-direction:column;align-items:center">
+        <div style="width:2px;height:28px;background:#4B3BFF"></div>
+        <div style="width:100%;padding:14px;border-radius:18px;background:#FFFFFF;border:1px solid #EEEDF8;display:flex;flex-direction:column;gap:10px">
+          <span style="font-size:11px;font-weight:700;letter-spacing:.06em;color:#55527A">LA BASE · YA LA TIENES</span>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <sc-for list="{{ base }}" as="b" hint-placeholder-count="5">
+              <button onClick="{{ b.onClick }}" style="padding:7px 12px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;background:{{ b.bg }};color:{{ b.fg }};border:{{ b.border }}">{{ b.icon }} {{ b.k }}</button>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+      <div></div><div></div>
+
+      <sc-for list="{{ tronco }}" as="n" hint-placeholder-count="3">
+        <div style="display:flex;justify-content:flex-end;padding-top:28px">
+          <sc-if value="{{ n.tieneRama }}" hint-placeholder-val="{{ false }}">
+            <button onClick="{{ n.rama.onClick }}" style="width:100%;max-width:280px;text-align:left;padding:14px 16px;border-radius:16px;background:#FFFFFF;border:2px dashed #928BC0;cursor:pointer;display:flex;flex-direction:column;gap:4px" style-hover="border-color:#4B3BFF">
+              <strong style="font-size:15px;color:#17153A">{{ n.rama.nombre }}</strong>
+              <span style="font-size:12.5px;color:#4B3BFF;font-weight:700">{{ n.rama.dist }}</span>
+              <span style="font-size:12px;color:#55527A">{{ n.rama.ofertas }} ofertas activas</span>
+            </button>
+          </sc-if>
+        </div>
+        <div style="margin-top:28px;border-top:{{ n.conector }}"></div>
+        <div style="display:flex;flex-direction:column;align-items:center">
+          <div style="width:2px;height:28px;background:#4B3BFF"></div>
+          <button onClick="{{ n.onClick }}" style="width:100%;text-align:left;padding:16px 18px;border-radius:18px;cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:transform .15s;background:{{ n.bg }};color:{{ n.fg }};border:{{ n.border }};box-shadow:{{ n.shadow }}" style-hover="transform:translateY(-2px)">
+            <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+              <strong style="font-size:17px">{{ n.k }}</strong>
+              <span style="font-size:11px;font-weight:800;letter-spacing:.04em;padding:3px 8px;border-radius:999px;background:{{ n.tagBg }};color:{{ n.tagFg }}">{{ n.tag }}</span>
+            </div>
+            <span style="font-size:13px;font-weight:600">{{ n.gana }}</span>
+            <span style="font-size:12px;opacity:.85">{{ n.nota }}</span>
+          </button>
+        </div>
+        <div></div><div></div>
+      </sc-for>
+
+      <div></div><div></div>
+      <div style="display:flex;flex-direction:column;align-items:center">
+        <div style="width:2px;height:28px;background:#4B3BFF"></div>
+        <div style="width:100%;padding:16px 18px;border-radius:18px;background:#C6F24E;color:#2F3A0E;text-align:center;display:flex;flex-direction:column;gap:2px">
+          <span style="font-size:11px;font-weight:800;letter-spacing:.06em">AL COMPLETAR EL TRONCO</span>
+          <strong style="font-size:20px;font-family:'Bricolage Grotesque',sans-serif">Calzas con el {{ pctFinal }}% de Backend Jr</strong>
+        </div>
+      </div>
+      <div style="border-top:2px dashed #928BC0"></div>
+      <div style="display:flex">
+        <button onClick="{{ ramas.ss.onClick }}" style="width:100%;max-width:280px;text-align:left;padding:14px 16px;border-radius:16px;background:#FFFFFF;border:2px dashed #928BC0;cursor:pointer;display:flex;flex-direction:column;gap:4px" style-hover="border-color:#4B3BFF">
+          <span style="font-size:11px;font-weight:800;letter-spacing:.05em;color:#4B3BFF">SIGUIENTE NIVEL</span>
+          <strong style="font-size:15px;color:#17153A">{{ ramas.ss.nombre }}</strong>
+          <span style="font-size:12.5px;color:#55527A">{{ ramas.ss.dist }}</span>
+        </button>
+      </div>
+    </div>
+  </section>
+  </sc-if>
+
+  <sc-if value="{{ isCV }}" hint-placeholder-val="{{ false }}">
+  <section data-screen-label="Adaptar mi CV" style="max-width:1280px;width:100%;margin:0 auto;padding:40px 28px 80px;display:flex;flex-direction:column;gap:22px">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <span style="font-size:13px;font-weight:700;letter-spacing:.06em;color:#4B3BFF">ADAPTAR MI CV · DESARROLLADOR BACKEND JR</span>
+      <h1 style="font-family:'Bricolage Grotesque',sans-serif;font-size:clamp(30px,4vw,44px);font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0">Tu CV, con las palabras que usan los avisos</h1>
+      <p style="margin:0;font-size:16px;color:#55527A">No inventamos experiencia: si algo no está en tu CV, no lo agregamos y te avisamos.</p>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <div style="display:flex;padding:4px;border-radius:999px;background:#EEEDF8">
+        <button onClick="{{ verMejoras }}" style="border:0;border-radius:999px;padding:8px 16px;font-size:14px;font-weight:700;cursor:pointer;background:{{ vMejBg }};color:{{ vMejFg }}">Con mejoras</button>
+        <button onClick="{{ verOriginal }}" style="border:0;border-radius:999px;padding:8px 16px;font-size:14px;font-weight:700;cursor:pointer;background:{{ vOriBg }};color:{{ vOriFg }}">Original</button>
+      </div>
+      <sc-if value="{{ hayOfCtx }}" hint-placeholder-val="{{ false }}">
+        <span style="display:flex;gap:8px;align-items:center;padding:7px 8px 7px 14px;border-radius:999px;background:#F3F2FF;font-size:13px;font-weight:600">Para: {{ ofCtxTxt }}<button onClick="{{ quitarOfCtx }}" aria-label="Quitar oferta" style="width:22px;height:22px;border-radius:50%;border:0;background:#FFFFFF;cursor:pointer;font-weight:800;color:#55527A">×</button></span>
+      </sc-if>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button onClick="{{ copiarCV }}" style="background:transparent;border:2px solid #17153A;color:#17153A;border-radius:999px;padding:9px 18px;font-weight:700;font-size:14px;cursor:pointer">{{ copiarTxt }}</button>
+        <button onClick="{{ descargarCV }}" style="background:#4B3BFF;color:#FFFFFF;border:0;border-radius:999px;padding:11px 20px;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 8px 24px rgba(75,59,255,.3)">Descargar PDF</button>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+      <div style="flex:1.45 1 440px;min-width:0;background:#FFFFFF;border:1px solid #EEEDF8;border-radius:24px;padding:clamp(24px,5vw,56px);box-shadow:0 6px 24px rgba(23,21,58,.08);font-size:14px;line-height:1.55;color:#17153A">
+        <div style="text-align:center;display:flex;flex-direction:column;gap:4px;margin-bottom:22px">
+          <strong style="font-size:24px;font-weight:800">Frank Li Figueroa Rodríguez</strong>
+          <span style="font-size:13px;color:#55527A">+51 910981285 | frankfrodriguez12@gmail.com | LinkedIn</span>
+        </div>
+        <div style="font-weight:800;letter-spacing:.04em;font-size:13.5px;border-bottom:1px solid #D6D3F5;padding-bottom:4px;margin:0 0 10px">EDUCACIÓN</div>
+        <div style="display:flex;justify-content:space-between;gap:12px"><strong>Universidad San Ignacio de Loyola (USIL) – Lima, Perú</strong></div>
+        <div style="font-style:italic;font-size:13px;color:#55527A">Marzo 2023 – Presente (Esperada graduación: Diciembre 2027)</div>
+        <div onClick="{{ cv.edu.onClick }}" style="padding:3px 8px;margin:2px -8px 0;border-radius:8px;cursor:pointer;transition:background .2s;background:{{ cv.edu.bg }};outline:{{ cv.edu.outline }}"><sc-for list="{{ cv.edu.parts }}" as="p" hint-placeholder-count="1"><span style="border-radius:4px;background:{{ p.bg }};font-weight:{{ p.fw }};color:{{ p.fg }}">{{ p.t }}</span></sc-for></div>
+
+        <div style="font-weight:800;letter-spacing:.04em;font-size:13.5px;border-bottom:1px solid #D6D3F5;padding-bottom:4px;margin:20px 0 10px">PERFIL</div>
+        <div onClick="{{ cv.perfil.onClick }}" style="padding:6px 8px;margin:0 -8px;border-radius:8px;cursor:pointer;transition:background .2s;background:{{ cv.perfil.bg }};outline:{{ cv.perfil.outline }}"><sc-for list="{{ cv.perfil.parts }}" as="p" hint-placeholder-count="1"><span style="border-radius:4px;background:{{ p.bg }};font-weight:{{ p.fw }};color:{{ p.fg }}">{{ p.t }}</span></sc-for></div>
+
+        <div style="font-weight:800;letter-spacing:.04em;font-size:13.5px;border-bottom:1px solid #D6D3F5;padding-bottom:4px;margin:20px 0 10px">EXPERIENCIA TÉCNICA Y PROYECTOS</div>
+        <div style="display:flex;justify-content:space-between;gap:12px"><strong>Sistema web de gestión de cadena de suministros</strong><span style="font-style:italic;font-size:13px;color:#55527A;white-space:nowrap">Agos 2025</span></div>
+        <ul style="margin:4px 0 12px;padding-left:18px;display:flex;flex-direction:column;gap:3px">
+          <li>Diseñé y desarrollé una aplicación web completa para optimizar el control de inventarios, modelando procesos de abastecimiento, almacenamiento y distribución.</li>
+          <li><div onClick="{{ cv.sum2.onClick }}" style="padding:3px 8px;margin:0 -8px;border-radius:8px;cursor:pointer;transition:background .2s;background:{{ cv.sum2.bg }};outline:{{ cv.sum2.outline }}"><sc-for list="{{ cv.sum2.parts }}" as="p" hint-placeholder-count="1"><span style="border-radius:4px;background:{{ p.bg }};font-weight:{{ p.fw }};color:{{ p.fg }}">{{ p.t }}</span></sc-for></div></li>
+          <li><div onClick="{{ cv.sum3.onClick }}" style="padding:3px 8px;margin:0 -8px;border-radius:8px;cursor:pointer;transition:background .2s;background:{{ cv.sum3.bg }};outline:{{ cv.sum3.outline }}"><sc-for list="{{ cv.sum3.parts }}" as="p" hint-placeholder-count="1"><span style="border-radius:4px;background:{{ p.bg }};font-weight:{{ p.fw }};color:{{ p.fg }}">{{ p.t }}</span></sc-for></div></li>
+        </ul>
+        <div style="display:flex;justify-content:space-between;gap:12px"><strong>Sistema de procesamiento de voz en una arquitectura Cliente-Servidor para un sistema de control domótico</strong><span style="font-style:italic;font-size:13px;color:#55527A;white-space:nowrap">Agos 2025</span></div>
+        <ul style="margin:4px 0 12px;padding-left:18px;display:flex;flex-direction:column;gap:3px">
+          <li>Diseñé un sistema domótico basado en una arquitectura cliente–servidor para el control de dispositivos mediante comandos de voz.</li>
+          <li>Desplegué en la web una interfaz amigable utilizando Ngrok para la ejecución de comandos usando HTML, CSS y JavaScript.</li>
+          <li><div onClick="{{ cv.dom3.onClick }}" style="padding:3px 8px;margin:0 -8px;border-radius:8px;cursor:pointer;transition:background .2s;background:{{ cv.dom3.bg }};outline:{{ cv.dom3.outline }}"><sc-for list="{{ cv.dom3.parts }}" as="p" hint-placeholder-count="1"><span style="border-radius:4px;background:{{ p.bg }};font-weight:{{ p.fw }};color:{{ p.fg }}">{{ p.t }}</span></sc-for></div></li>
+        </ul>
+        <div style="display:flex;justify-content:space-between;gap:12px"><strong>Configuración de servidor web de auto hosting en Debian 13 (Linux)</strong><span style="font-style:italic;font-size:13px;color:#55527A;white-space:nowrap">Mar 2025</span></div>
+        <ul style="margin:4px 0 12px;padding-left:18px;display:flex;flex-direction:column;gap:3px">
+          <li><div onClick="{{ cv.deb1.onClick }}" style="padding:3px 8px;margin:0 -8px;border-radius:8px;cursor:pointer;transition:background .2s;background:{{ cv.deb1.bg }};outline:{{ cv.deb1.outline }}"><sc-for list="{{ cv.deb1.parts }}" as="p" hint-placeholder-count="1"><span style="border-radius:4px;background:{{ p.bg }};font-weight:{{ p.fw }};color:{{ p.fg }}">{{ p.t }}</span></sc-for></div></li>
+          <li>Configuré dos máquinas virtuales para albergar las aplicaciones y la base de datos de manera independiente.</li>
+          <li>Configuré Apache (HTTP Server) como servidor para alojar las aplicaciones web.</li>
+        </ul>
+
+        <div style="font-weight:800;letter-spacing:.04em;font-size:13.5px;border-bottom:1px solid #D6D3F5;padding-bottom:4px;margin:20px 0 10px">HABILIDADES TÉCNICAS</div>
+        <div onClick="{{ cv.hab.onClick }}" style="padding:6px 8px;margin:0 -8px;border-radius:8px;cursor:pointer;transition:background .2s;background:{{ cv.hab.bg }};outline:{{ cv.hab.outline }}">
+          <sc-if value="{{ habAplicada }}" hint-placeholder-val="{{ false }}"><sc-for list="{{ cv.hab.parts }}" as="p" hint-placeholder-count="1"><span style="border-radius:4px;background:{{ p.bg }};font-weight:{{ p.fw }};color:{{ p.fg }}">{{ p.t }}</span></sc-for></sc-if>
+          <sc-if value="{{ habOriginal }}" hint-placeholder-val="{{ true }}">
+            <div><strong>Lenguajes:</strong> Java, TypeScript/JavaScript, Python, SQL, C/C++ (Arduino)</div>
+            <div><strong>Frameworks &amp; Librerías:</strong> Spring Boot, FastAPI, Angular, Hibernate, Bootstrap</div>
+            <div><strong>Bases de Datos &amp; Herramientas:</strong> PostgreSQL, MySQL, Git, Docker (conceptos), Arduino IDE</div>
+            <div><strong>Metodologías &amp; Conceptos:</strong> Desarrollo API REST, Modelado ER, Análisis de Requerimientos, Diseño de Sistemas, Scrum, MetricaV3</div>
+          </sc-if>
+        </div>
+
+        <div style="font-weight:800;letter-spacing:.04em;font-size:13.5px;border-bottom:1px solid #D6D3F5;padding-bottom:4px;margin:20px 0 10px">LOGROS Y ACTIVIDADES</div>
+        <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px">
+          <li><strong>Extracurricular:</strong> Miembro activo del Grupo de Investigación de Ciencias de la Computación USIL (GICC).</li>
+          <li><strong>Extracurricular:</strong> Director de Proyectos e Investigación del IEEE Computer Society USIL.</li>
+          <li><strong>Participación:</strong> “Training Camp UPC 2025”: competición de programación competitiva, mi equipo quedó en 4to lugar.</li>
+          <li><strong>Cursos complementarios:</strong> “Database for Developers: Foundations” y “Next Level” (Oracle Dev Gym, 2025).</li>
+          <li><strong>Idiomas:</strong> Español (Nativo), Inglés (Intermedio B1 – en formación activa).</li>
+        </ul>
+      </div>
+
+      <aside style="flex:1 1 300px;min-width:0;position:sticky;top:96px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 116px);overflow:auto;padding-bottom:4px">
+        <div style="background:#17153A;color:#D6D3F5;border-radius:20px;padding:18px 20px;display:flex;flex-direction:column;gap:10px">
+          <span style="font-size:12px;font-weight:700;letter-spacing:.05em;color:#C6F24E">PALABRAS DE LOS AVISOS EN TU CV</span>
+          <div style="display:flex;align-items:baseline;gap:10px">
+            <span style="font-size:15px;text-decoration:line-through;opacity:.7">{{ kwBase }}%</span>
+            <span style="font-family:'Bricolage Grotesque',sans-serif;font-size:40px;font-weight:800;color:#FFFFFF;line-height:1">{{ kwPct }}%</span>
+            <span style="font-size:13px">{{ kwNota }}</span>
+          </div>
+          <div style="height:8px;border-radius:999px;background:#2E2A66;overflow:hidden"><div style="height:100%;border-radius:999px;background:#C6F24E;transition:width .4s;width:{{ kwBar }}"></div></div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <strong style="font-size:15px">Listas para aplicar · {{ listasN }}</strong>
+          <sc-if value="{{ hayListas }}" hint-placeholder-val="{{ true }}"><button onClick="{{ aplicarListas }}" style="background:#4B3BFF;color:#FFFFFF;border:0;border-radius:999px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer">Aplicar las {{ listasN }}</button></sc-if>
+        </div>
+        <sc-for list="{{ mejListas }}" as="m" hint-placeholder-count="3">
+          <div onClick="{{ m.onSel }}" style="background:#FFFFFF;border-radius:18px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:8px;border:{{ m.border }}">
+            <span style="font-size:11px;font-weight:800;letter-spacing:.05em;color:#4B3BFF">{{ m.seccion }}</span>
+            <span style="font-size:13.5px;line-height:1.45">{{ m.corto }}</span>
+            <sc-if value="{{ m.abierta }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;flex-direction:column;gap:8px;animation:lmiFade .2s ease-out">
+                <span style="font-size:12.5px;color:#55527A;text-decoration:line-through;line-height:1.45">{{ m.antes }}</span>
+                <span style="font-size:12.5px;color:#55527A;line-height:1.45">{{ m.razon }}</span>
+                <div style="display:flex;gap:8px">
+                  <button onClick="{{ m.onAplicar }}" style="background:#4B3BFF;color:#FFFFFF;border:0;border-radius:999px;padding:8px 16px;font-weight:700;font-size:13px;cursor:pointer">Aplicar</button>
+                  <button onClick="{{ m.onDescartar }}" style="background:none;border:0;padding:0 6px;font-weight:700;font-size:13px;color:#55527A;cursor:pointer">No aplica a mí</button>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+
+        <sc-if value="{{ hayConfirmar }}" hint-placeholder-val="{{ true }}">
+          <strong style="font-size:15px">Necesitan tu confirmación · {{ confirmarN }}</strong>
+          <sc-for list="{{ mejConfirmar }}" as="m" hint-placeholder-count="1">
+            <div onClick="{{ m.onSel }}" style="background:#FFFFFF;border-radius:18px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:8px;border:{{ m.border }}">
+              <span style="font-size:11px;font-weight:800;letter-spacing:.05em;color:#B23A1E">{{ m.seccion }} · CONFIRMA ANTES</span>
+              <span style="font-size:13.5px;line-height:1.45">{{ m.corto }}</span>
+              <sc-if value="{{ m.abierta }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;flex-direction:column;gap:10px;animation:lmiFade .2s ease-out">
+                  <span style="font-size:12.5px;line-height:1.45;padding:10px 12px;border-radius:12px;background:#FFE6DF;color:#B23A1E">{{ m.alerta }}</span>
+                  <label onClick="{{ m.onConfirmar }}" style="display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.4;cursor:pointer">
+                    <span style="width:20px;height:20px;border-radius:6px;flex:none;display:grid;place-items:center;font-size:12px;font-weight:800;background:{{ m.chkBg }};color:#FFFFFF;border:{{ m.chkBorder }}">{{ m.chk }}</span>
+                    <span>Confirmo que usé {{ m.confirmar }} en ese proyecto y puedo explicarlo en una entrevista.</span>
+                  </label>
+                  <div style="display:flex;gap:8px;align-items:center">
+                    <button onClick="{{ m.onAplicar }}" style="border:0;border-radius:999px;padding:8px 16px;font-weight:700;font-size:13px;cursor:pointer;background:{{ m.aplBg }};color:{{ m.aplFg }}">Aplicar</button>
+                    <button onClick="{{ m.onDescartar }}" style="background:none;border:0;padding:0 6px;font-weight:700;font-size:13px;color:#55527A;cursor:pointer">No aplica a mí</button>
+                  </div>
+                </div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </sc-if>
+
+        <sc-if value="{{ hayAplicadas }}" hint-placeholder-val="{{ false }}">
+          <strong style="font-size:15px">Aplicadas · {{ aplicadasN }}</strong>
+          <sc-for list="{{ mejAplicadas }}" as="m" hint-placeholder-count="1">
+            <div style="display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:14px;background:#EAF7E0;font-size:13px">
+              <span style="flex:1;font-weight:600;color:#2F3A0E">✓ {{ m.seccion }}</span>
+              <button onClick="{{ m.onDeshacer }}" style="background:none;border:0;padding:0;font-weight:700;font-size:12.5px;color:#2F3A0E;cursor:pointer;text-decoration:underline">Deshacer</button>
+            </div>
+          </sc-for>
+        </sc-if>
+        <sc-if value="{{ hayDescartadas }}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{ restaurarDescartadas }}" style="align-self:flex-start;background:none;border:0;padding:0;font-size:13px;font-weight:700;color:#55527A;cursor:pointer;text-decoration:underline">Restaurar {{ descartadasN }} descartada(s)</button>
+        </sc-if>
+      </aside>
+    </div>
+  </section>
+  </sc-if>
+</main>
+
+<sc-if value="{{ hayPanel }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ cerrarPanel }}" style="position:fixed;inset:0;background:rgba(15,14,41,.35);z-index:40"></div>
+  <aside style="position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:#FFFFFF;z-index:41;box-shadow:0 20px 60px rgba(15,14,41,.35);display:flex;flex-direction:column;animation:lmiFade .25s ease-out">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:20px 24px;border-bottom:1px solid #EEEDF8">
+      <span style="font-size:12px;font-weight:800;letter-spacing:.06em;color:{{ pn.etiColor }}">{{ pn.eti }}</span>
+      <button onClick="{{ cerrarPanel }}" aria-label="Cerrar" style="width:36px;height:36px;border-radius:50%;border:0;background:#F3F2FF;cursor:pointer;font-size:18px;font-weight:700;color:#17153A">×</button>
+    </div>
+    <div style="flex:1;overflow:auto;padding:22px 24px;display:flex;flex-direction:column;gap:18px">
+      <h2 style="font-family:'Bricolage Grotesque',sans-serif;font-size:30px;font-weight:700;margin:0;letter-spacing:-.01em">{{ pn.titulo }}</h2>
+      <sc-if value="{{ pn.hayGana }}" hint-placeholder-val="{{ false }}"><span style="align-self:flex-start;font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px;background:#C6F24E;color:#2F3A0E">{{ pn.gana }}</span></sc-if>
+      <p style="margin:0;font-size:15px;line-height:1.6;color:#55527A">{{ pn.texto }}</p>
+      <sc-if value="{{ pn.hayFeedback }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:16px;background:#EAF7E0;color:#2F3A0E;animation:lmiFade .3s ease-out">
+          <strong style="font-size:15px">{{ pn.feedback }}</strong>
+          <button onClick="{{ irOfertas }}" style="align-self:flex-start;background:none;border:0;padding:0;font-weight:800;font-size:14px;color:#2F3A0E;cursor:pointer;text-decoration:underline">Ver mis ofertas</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{ pn.hayChips }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <span style="font-size:12px;font-weight:700;letter-spacing:.05em;color:#55527A">YA TIENES</span>
+          <div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ pn.tiene }}" as="k" hint-placeholder-count="2"><span style="padding:6px 12px;border-radius:999px;background:#C6F24E;color:#2F3A0E;font-size:13px;font-weight:700">✓ {{ k }}</span></sc-for></div>
+          <span style="font-size:12px;font-weight:700;letter-spacing:.05em;color:#55527A;margin-top:6px">TE FALTA</span>
+          <div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ pn.falta }}" as="k" hint-placeholder-count="2"><span style="padding:6px 12px;border-radius:999px;border:1px solid #928BC0;font-size:13px;font-weight:600">{{ k }}</span></sc-for></div>
+        </div>
+      </sc-if>
+      <sc-if value="{{ pn.hayUnlocks }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <span style="font-size:12px;font-weight:700;letter-spacing:.05em;color:#55527A">AVISOS QUE PASAN A «POSTULA HOY»</span>
+          <sc-for list="{{ pn.unlocks }}" as="u" hint-placeholder-count="1"><span style="font-size:14px;padding:10px 12px;border-radius:12px;background:#F3F2FF"><strong>{{ u.puesto }}</strong> · {{ u.empresa }}</span></sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{ pn.hayRecursos }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <span style="font-size:12px;font-weight:700;letter-spacing:.05em;color:#55527A">RECURSOS · GRATIS PRIMERO</span>
+          <sc-for list="{{ pn.recursos }}" as="r" hint-placeholder-count="3">
+            <div style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid #EEEDF8;background:{{ r.bg }}">
+              <span style="font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;background:#17153A;color:#FFFFFF;flex:none">{{ r.tipo }}</span>
+              <div style="flex:1;display:flex;flex-direction:column;gap:2px"><strong style="font-size:13.5px;line-height:1.35">{{ r.titulo }}</strong><span style="font-size:12px;color:#55527A">{{ r.meta }}</span></div>
+              <span style="font-size:12.5px;font-weight:800;padding:3px 10px;border-radius:999px;white-space:nowrap;background:{{ r.precioBg }};color:{{ r.precioFg }}">{{ r.precio }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+    <div style="padding:16px 24px;border-top:1px solid #EEEDF8;display:flex;gap:10px;flex-wrap:wrap">
+      <sc-for list="{{ pn.acciones }}" as="a" hint-placeholder-count="2">
+        <button onClick="{{ a.onClick }}" style="border-radius:999px;padding:12px 20px;font-weight:700;font-size:14px;cursor:pointer;background:{{ a.bg }};color:{{ a.fg }};border:{{ a.border }}">{{ a.t }}</button>
+      </sc-for>
+    </div>
+  </aside>
+</sc-if>
+
+<sc-if value="{{ bienvenida }}" hint-placeholder-val="{{ false }}">
+  <div style="position:fixed;inset:0;background:rgba(15,14,41,.55);z-index:60;display:grid;place-items:center;padding:24px">
+    <div role="dialog" aria-label="Bienvenida" style="width:min(760px,100%);background:#FFFFFF;border-radius:28px;box-shadow:0 20px 60px rgba(15,14,41,.35);overflow:hidden;animation:lmiFade .35s ease-out">
+      <div style="background:#F3F2FF;padding:32px 36px 24px;display:flex;gap:22px;align-items:center">
+        <span style="height:130px;width:136px;flex:none;display:block">{{ lumi }}</span>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <span style="font-size:13px;font-weight:700;letter-spacing:.06em;color:#4B3BFF">BIENVENIDO A LMI-U</span>
+          <h2 style="font-family:'Bricolage Grotesque',sans-serif;font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0">Hola, Frank. Soy Lumi.</h2>
+          <p style="margin:0;font-size:16px;line-height:1.5;color:#55527A">Te muestro en qué ofertas ya calzas y qué te falta para las demás. Así funciona:</p>
+        </div>
+      </div>
+      <div style="padding:24px 36px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+        <sc-for list="{{ guiaPasos }}" as="g" hint-placeholder-count="4">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;font-size:14px;background:{{ g.bg }};color:{{ g.fg }}">{{ g.n }}</span>
+              <span style="flex:1;border-top:2px dashed #D6D3F5"></span>
+            </div>
+            <strong style="font-size:15px">{{ g.t }}</strong>
+            <span style="font-size:13px;line-height:1.45;color:#55527A">{{ g.d }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="padding:0 36px 30px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <button onClick="{{ empezarCV }}" style="background:#4B3BFF;color:#FFFFFF;border:0;border-radius:999px;padding:15px 28px;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 8px 24px rgba(75,59,255,.3)" style-hover="background:#3326D9">Empezar con mi CV</button>
+        <button onClick="{{ cerrarGuia }}" style="background:none;border:0;padding:10px 8px;font-weight:700;font-size:15px;color:#55527A;cursor:pointer">Explorar por mi cuenta</button>
+        <span style="margin-left:auto;font-size:12.5px;color:#55527A">Vuelve a verla con «Ver guía», arriba a la derecha.</span>
+      </div>
+    </div>
+  </div>
+</sc-if>
+
+<sc-if value="{{ hayToast }}" hint-placeholder-val="{{ false }}">
+  <div style="position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:70;background:#17153A;color:#FFFFFF;padding:12px 20px;border-radius:999px;font-size:14px;font-weight:600;box-shadow:0 20px 60px rgba(15,14,41,.35);animation:lmiFade .25s ease-out">{{ toast }}</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const KEY = 'lmiu-mejorado-v1';
+const SVG = (b, vb) => `<svg viewBox="${vb}" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">${b}</svg>`;
+const L = '#17153A';
+const LUMI_SVG = SVG(`<ellipse cx="104" cy="206" rx="80" ry="11" fill="#C6F24E"/><line x1="100" y1="46" x2="100" y2="22" stroke="${L}" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="17" r="9" fill="#C6F24E" stroke="${L}" stroke-width="5"/><path d="M140 158 Q166 152 172 124" fill="none" stroke="${L}" stroke-width="18" stroke-linecap="round"/><path d="M140 158 Q166 152 172 124" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/><line x1="176" y1="118" x2="184" y2="94" stroke="${L}" stroke-width="9" stroke-linecap="round"/><circle cx="192" cy="66" r="29" fill="#FFFFFF" stroke="${L}" stroke-width="5"/><circle cx="192" cy="66" r="21" fill="#F3F2FF"/><rect x="178" y="68" width="7" height="12" rx="2" fill="#4B3BFF"/><rect x="189" y="60" width="7" height="20" rx="2" fill="#4B3BFF"/><rect x="200" y="52" width="7" height="28" rx="2" fill="#C6F24E" stroke="${L}" stroke-width="2"/><circle cx="174" cy="122" r="11" fill="#FFFFFF" stroke="${L}" stroke-width="5"/><path d="M60 160 Q40 176 48 196" fill="none" stroke="${L}" stroke-width="18" stroke-linecap="round"/><path d="M60 160 Q40 176 48 196" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/><rect x="58" y="138" width="84" height="66" rx="26" fill="#FFFFFF" stroke="${L}" stroke-width="5"/><circle cx="63" cy="152" r="10" fill="#4B3BFF" stroke="${L}" stroke-width="5"/><circle cx="137" cy="152" r="10" fill="#4B3BFF" stroke="${L}" stroke-width="5"/><circle cx="100" cy="174" r="14" fill="#4B3BFF"/><path d="M95 166 V181 H106" fill="none" stroke="#C6F24E" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="48" cy="196" r="11" fill="#FFFFFF" stroke="${L}" stroke-width="5"/><rect x="30" y="76" width="18" height="34" rx="9" fill="#C6F24E" stroke="${L}" stroke-width="5"/><rect x="152" y="76" width="18" height="34" rx="9" fill="#C6F24E" stroke="${L}" stroke-width="5"/><rect x="42" y="42" width="116" height="98" rx="42" fill="#FFFFFF" stroke="${L}" stroke-width="5"/><rect x="56" y="58" width="88" height="64" rx="28" fill="${L}"/><rect x="66" y="64" width="22" height="6" rx="3" fill="#FFFFFF" opacity=".22"/><path d="M75 92 Q83 82 91 92 M109 92 Q117 82 125 92" fill="none" stroke="#C6F24E" stroke-width="5" stroke-linecap="round"/><path d="M90 105 Q100 114 110 105" fill="none" stroke="#C6F24E" stroke-width="5" stroke-linecap="round"/><circle cx="70" cy="106" r="4" fill="#8A80FF"/><circle cx="130" cy="106" r="4" fill="#8A80FF"/>`, '0 0 230 220');
+const LOGO_SVG = SVG(`<line x1="100" y1="46" x2="100" y2="22" stroke="${L}" stroke-width="6" stroke-linecap="round"/><circle cx="100" cy="16" r="10" fill="#C6F24E" stroke="${L}" stroke-width="6"/><rect x="28" y="74" width="20" height="38" rx="10" fill="#C6F24E" stroke="${L}" stroke-width="6"/><rect x="152" y="74" width="20" height="38" rx="10" fill="#C6F24E" stroke="${L}" stroke-width="6"/><rect x="42" y="42" width="116" height="98" rx="42" fill="#FFFFFF" stroke="${L}" stroke-width="6"/><rect x="56" y="58" width="88" height="64" rx="28" fill="#4B3BFF"/><path d="M74 92 Q83 81 92 92 M108 92 Q117 81 126 92" fill="none" stroke="#C6F24E" stroke-width="6" stroke-linecap="round"/><path d="M89 105 Q100 115 111 105" fill="none" stroke="#C6F24E" stroke-width="6" stroke-linecap="round"/>`, '14 0 172 146');
+const ICO = (d, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICONS = {
+  panel: ICO('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>', 20),
+  upload: ICO('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>', 26),
+  help: ICO('<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>', 16),
+  send: ICO('<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>', 20),
+  ext: ICO('<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>', 15),
+  bookmark: ICO('<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>', 15),
+};
+const html = (s, block) => React.createElement('span', { style: { display: block ? 'block' : 'inline-flex', height: block ? '100%' : undefined, lineHeight: 0 }, dangerouslySetInnerHTML: { __html: s } });
+
+const OFERTAS = [
+  { id: 'b1', empresa: 'Logística Pacífico', puesto: 'Programador Java junior', ciudad: 'Arequipa', modalidad: 'Presencial', sueldo: 'S/ 2,600 – 3,000', portal: 'Bumeran', dias: 2, logo: '#126E6B',
+    intro: 'Buscamos un programador Java junior para el equipo que mantiene el sistema de despacho y rutas de la flota. Trabajarás con dos desarrolladores senior que revisan cada cambio.',
+    sobre: 'Operador logístico del sur del país con flota propia y 14 centros de distribución.', beneficios: ['Planilla completa desde el primer mes', 'Capacitación en Java y Spring', 'Movilidad en turnos de noche'],
+    req: [{ k: 'Java', t: 'O', n: 'Intermedio', f: 'Mantener y mejorar el sistema de despacho escrito en Java 11.' }, { k: 'SQL', t: 'O', n: 'Básico', f: 'Consultas en Oracle para reportes de rutas y entregas.' }, { k: 'Git', t: 'O', n: 'Básico', f: 'Versionar cambios en el repositorio del equipo.' }, { k: 'Docker', t: 'D', n: 'Básico', f: 'Deseable: conocer Docker para levantar el ambiente local.' }, { k: 'Spring Boot', t: 'D', n: 'Básico', f: 'Deseable: haber usado Spring Boot en algún proyecto.' }] },
+  { id: 'b2', empresa: 'Banco del Altiplano', puesto: 'Practicante de desarrollo de software', ciudad: 'Lima', modalidad: 'Presencial', sueldo: 'S/ 1,500', portal: 'Computrabajo', dias: 1, logo: '#4B3BFF',
+    intro: 'Practicante para el equipo de desarrollo de módulos internos del banco. Ideal para estudiantes de los últimos ciclos que quieran entrar a banca.',
+    sobre: 'Banco regional con 60 agencias en el sur andino y un área de TI de 120 personas.', beneficios: ['Horario de 6 horas compatible con clases', 'Convenio de prácticas preprofesionales', 'Opción de contratación al egresar'],
+    req: [{ k: 'Java', t: 'O', n: 'Básico', f: 'Apoyar en el desarrollo de módulos internos en Java.' }, { k: 'SQL', t: 'O', n: 'Básico', f: 'Elaborar consultas SQL para validar datos de clientes.' }, { k: 'Git', t: 'D', n: 'Básico', f: 'Deseable: manejo de Git.' }, { k: 'APIs REST', t: 'D', n: 'Básico', f: 'Deseable: haber consumido servicios REST.' }] },
+  { id: 'b3', empresa: 'Fintech Andina', puesto: 'Desarrollador Backend junior (Java)', ciudad: 'Lima', modalidad: 'Híbrido', sueldo: 'S/ 3,200 – 3,800', portal: 'Computrabajo', dias: 3, logo: '#A8521F',
+    intro: 'Desarrollador backend junior para el core de pagos. Vas a construir microservicios que procesan miles de transacciones al día.',
+    sobre: 'Plataforma de pagos para pymes con más de 40 000 comercios afiliados.', beneficios: ['Híbrido: 2 días en oficina', 'Seguro EPS', 'Presupuesto anual de formación'],
+    req: [{ k: 'Java', t: 'O', n: 'Intermedio', f: 'Desarrollar y mantener microservicios en Java 17 con Spring Boot para el core de pagos.' }, { k: 'SQL', t: 'O', n: 'Intermedio', f: 'Escribir consultas y procedimientos en PostgreSQL para la conciliación diaria.' }, { k: 'Git', t: 'O', n: 'Básico', f: 'Trabajar con Git Flow y revisiones de código en GitLab.' }, { k: 'APIs REST', t: 'O', n: 'Intermedio', f: 'Diseñar y documentar endpoints REST (OpenAPI) que consume la app móvil.' }, { k: 'Docker', t: 'D', n: 'Básico', f: 'Deseable: empaquetar servicios en contenedores para los ambientes de QA.' }, { k: 'Inglés intermedio', t: 'D', n: 'Intermedio', f: 'Deseable: leer documentación técnica en inglés.' }] },
+  { id: 'b4', empresa: 'Kallpa Digital', puesto: 'Desarrollador Backend junior (Python)', ciudad: 'Arequipa', modalidad: 'Remoto', sueldo: 'S/ 2,800 – 3,300', portal: 'LinkedIn', dias: 5, logo: '#5A7D0C',
+    intro: 'Desarrollador backend junior para construir servicios en Python para clientes de retail. Equipo remoto con mentoría semanal.',
+    sobre: 'Consultora de software que construye productos para cadenas de retail en Perú y Chile.', beneficios: ['100% remoto', 'Mentoría semanal con un senior', 'Bono por proyecto'],
+    req: [{ k: 'Python', t: 'O', n: 'Intermedio', f: 'Construir servicios en Python (FastAPI) para clientes de retail.' }, { k: 'SQL', t: 'O', n: 'Intermedio', f: 'Modelar tablas y optimizar consultas en MySQL.' }, { k: 'Git', t: 'O', n: 'Básico', f: 'Flujo de trabajo con ramas y pull requests en GitHub.' }, { k: 'APIs REST', t: 'O', n: 'Intermedio', f: 'Exponer y versionar APIs REST para la app de pedidos.' }, { k: 'Docker', t: 'D', n: 'Básico', f: 'Deseable: desplegar con Docker Compose.' }] },
+  { id: 'b5', empresa: 'Grupo Retail Sur', puesto: 'Desarrollador Backend junior', ciudad: 'Lima', modalidad: 'Híbrido', sueldo: 'S/ 3,500 – 4,200', portal: 'Bumeran', dias: 1, logo: '#17153A',
+    intro: 'Desarrollador backend junior para los servicios de inventario y e-commerce del grupo. Despliegas en el clúster de la empresa desde el primer mes.',
+    sobre: 'Grupo de tiendas por departamento y e-commerce con presencia en 9 regiones.', beneficios: ['Descuentos en tiendas del grupo', 'Seguro EPS', 'Línea de carrera a semi-senior en 18 meses'],
+    req: [{ k: 'Java', t: 'O', n: 'Intermedio', f: 'Desarrollar servicios de inventario en Java con Spring.' }, { k: 'SQL', t: 'O', n: 'Intermedio', f: 'Consultas sobre SQL Server para el stock por tienda.' }, { k: 'APIs REST', t: 'O', n: 'Intermedio', f: 'Integrar la plataforma de e-commerce vía APIs REST.' }, { k: 'Docker', t: 'O', n: 'Básico', f: 'Contenerizar las APIs para desplegarlas en el clúster de la empresa.' }, { k: 'Cloud (AWS/Azure)', t: 'D', n: 'Básico', f: 'Deseable: experiencia con servicios de Azure.' }] },
+  { id: 'b6', empresa: 'Inti Cloud', puesto: 'Desarrollador Node.js junior', ciudad: 'Lima', modalidad: 'Remoto', sueldo: 'S/ 3,800 – 4,500', portal: 'LinkedIn', dias: 4, logo: '#5F5A86',
+    intro: 'Desarrollador Node.js junior para las integraciones con pasarelas de pago. Equipo distribuido en cuatro países.',
+    sobre: 'Startup de infraestructura que ofrece pagos y facturación como servicio.', beneficios: ['Remoto con equipo en 4 países', 'Stock options', 'Laptop a elección'],
+    req: [{ k: 'Node.js', t: 'O', n: 'Intermedio', f: 'Desarrollar APIs en Node.js con Express y TypeScript.' }, { k: 'SQL', t: 'O', n: 'Básico', f: 'Consultas en PostgreSQL.' }, { k: 'Git', t: 'O', n: 'Básico', f: 'Revisiones de código en GitHub.' }, { k: 'APIs REST', t: 'O', n: 'Intermedio', f: 'Diseñar endpoints REST para integraciones con pasarelas de pago.' }, { k: 'Docker', t: 'D', n: 'Básico', f: 'Deseable: Docker para levantar los servicios en tu máquina.' }, { k: 'Cloud (AWS/Azure)', t: 'D', n: 'Básico', f: 'Deseable: haber desplegado algo en AWS (Lambda, S3).' }] },
+  { id: 'b7', empresa: 'Seguros Costa', puesto: 'Desarrollador junior de integraciones', ciudad: 'Lima', modalidad: 'Híbrido', sueldo: 'S/ 3,000 – 3,600', portal: 'Bumeran', dias: 6, logo: '#B23A1E',
+    intro: 'Desarrollador junior para mantener los procesos de pólizas y conectar el sistema con las clínicas afiliadas.',
+    sobre: 'Aseguradora con 30 años en el mercado peruano.', beneficios: ['Planilla y gratificaciones', 'Seguro de salud familiar', 'Horario flexible'],
+    req: [{ k: 'Java', t: 'O', n: 'Básico', f: 'Mantener los procesos batch de pólizas escritos en Java 8.' }, { k: 'SQL', t: 'O', n: 'Intermedio', f: 'Consultas y vistas en Oracle para el área de siniestros.' }, { k: 'APIs REST', t: 'O', n: 'Básico', f: 'Consumir las APIs REST de las clínicas afiliadas.' }, { k: 'Cloud (AWS/Azure)', t: 'D', n: 'Básico', f: 'Deseable: desplegar servicios en AWS (EC2, RDS) con apoyo del equipo de infraestructura.' }] },
+  { id: 'b8', empresa: 'Yanapay', puesto: 'Backend junior · billetera digital', ciudad: 'Remoto', modalidad: 'Remoto', sueldo: 'S/ 4,000 – 4,800', portal: 'LinkedIn', dias: 8, logo: '#3326D9',
+    intro: 'Backend junior para los servicios de la billetera que usan los comercios afiliados. Operas en AWS lo que escribes.',
+    sobre: 'Billetera digital con 2 millones de usuarios en Perú.', beneficios: ['Remoto', 'Bono semestral', 'Presupuesto para certificaciones AWS'],
+    req: [{ k: 'Node.js', t: 'O', n: 'Intermedio', f: 'Mantener los servicios de la billetera en Node.js con NestJS.' }, { k: 'APIs REST', t: 'O', n: 'Intermedio', f: 'Versionar las APIs REST que consumen los comercios afiliados.' }, { k: 'Docker', t: 'O', n: 'Intermedio', f: 'Cada servicio viaja en su propia imagen Docker.' }, { k: 'Cloud (AWS/Azure)', t: 'O', n: 'Básico', f: 'Operar lo que escribes en AWS: ECS, RDS y colas SQS.' }, { k: 'SQL', t: 'D', n: 'Intermedio', f: 'Deseable: PostgreSQL para la conciliación de saldos.' }] },
+];
+const PORTAL_URL = { Computrabajo: 'https://pe.computrabajo.com/', Bumeran: 'https://www.bumeran.com.pe/', LinkedIn: 'https://www.linkedin.com/jobs/' };
+const DETECT = [
+  { k: 'Spring Boot', y: .17, src: 'Perfil: «…desarrollo de aplicaciones web utilizando Spring Boot, Angular y bases de datos relacionales».' },
+  { k: 'APIs REST', y: .38, src: 'Proyecto de cadena de suministros: «Implementé una API REST con Spring Boot, aplicando arquitectura por capas».' },
+  { k: 'TypeScript', y: .40, src: 'Proyecto de cadena de suministros: «…interfaz modular y reactiva con Angular (TypeScript)».' },
+  { k: 'SQL', y: .44, src: 'Proyecto de cadena de suministros: «Modelé e implementé el esquema relacional en MySQL».' },
+  { k: 'HTML y CSS', y: .51, src: 'Proyecto domótico: «Desplegué una interfaz usando HTML, CSS y JavaScript».' },
+  { k: 'JavaScript', y: .55, src: 'Proyecto domótico: «Desplegué una interfaz usando HTML, CSS y JavaScript».' },
+  { k: 'Python', y: .59, src: 'Proyecto domótico: «Implementé el Backend con Python y el API Cloud Speech-to-text de Google».' },
+  { k: 'Java', y: .73, src: 'Habilidades técnicas · Lenguajes: «Java, TypeScript/JavaScript, Python, SQL».' },
+  { k: 'Git', y: .80, src: 'Habilidades técnicas · Herramientas: «PostgreSQL, MySQL, Git, Docker (conceptos)».' },
+  { k: 'Inglés intermedio', y: .92, src: 'Idiomas: «Inglés (Intermedio B1 – en formación activa)».' },
+];
+const DOCKER_Y = .82;
+const SUGERIDAS = ['Node.js', 'Cloud (AWS/Azure)', 'React', 'Pruebas de API'];
+const CIUDADES = { Lima: 581, Arequipa: 114, Trujillo: 78, Remoto: 114 };
+const BASE_PCT = 54;
+const TRONCO = [
+  { k: 'Docker', pct: 16, horas: 7, nota: 'Contenerizar tu API. Lo piden obligatorio en banca y retail.' },
+  { k: 'Cloud (AWS/Azure)', pct: 10, horas: 11, nota: 'Desplegar una API en la nube. Casi siempre deseable.' },
+  { k: 'Node.js', pct: 7, horas: 8, nota: 'Alternativa a Java en startups y puestos remotos.' },
+];
+const CORE = ['Java', 'Spring Boot', 'SQL', 'Git', 'APIs REST'];
+const PORQUE = {
+  'Java': 'Es la obligatoria de casi todos los avisos del rol en Perú, y la que te abre las ofertas de banca y seguros.',
+  'SQL': 'Aparece en casi todos los avisos y es de lectura: consultas para sacar o validar el dato, no administrar la base.',
+  'Git': 'Se aprende en una tarde y es obligatoria en casi todas. No saberla es el filtro más barato de pasar.',
+  'APIs REST': 'Es obligatoria en la mayoría de las ofertas del rol. Piden diseñar y documentar endpoints.',
+  'Spring Boot': 'Es el marco con el que las empresas peruanas escriben Java. Va junto con la skill, no aparte.',
+  'Docker': 'Las empresas piden contenerizar APIs, no administrar clusters. Con tu proyecto de cadena de suministros lo practicas.',
+  'Cloud (AWS/Azure)': 'Casi siempre es deseable. Basta con haber desplegado una API para mencionarlo con evidencia.',
+  'Node.js': 'Es la alternativa a Java en las startups y en casi todo lo remoto. Con una de las dos basta.',
+};
+const RECURSOS = {
+  'Docker': [{ tipo: 'Video', plataforma: 'YouTube', titulo: 'Docker para desarrolladores backend', precio: 0, horas: 3, rating: 4.8, rec: true }, { tipo: 'Curso', plataforma: 'Coursera', titulo: 'Contenedores con Docker (modo auditoría)', precio: 0, horas: 12, rating: 4.6 }, { tipo: 'Proyecto', plataforma: 'Guía LMI-U', titulo: 'Conteneriza tu API con Docker Compose y PostgreSQL', precio: 0, horas: 4, rec: true }],
+  'Cloud (AWS/Azure)': [{ tipo: 'Curso', plataforma: 'AWS Skill Builder', titulo: 'Fundamentos de la nube de AWS', precio: 0, horas: 6, rating: 4.7, rec: true }, { tipo: 'Proyecto', plataforma: 'Guía LMI-U', titulo: 'Publica tu API en AWS con capa gratuita y deja la URL en el CV', precio: 0, horas: 5, rec: true }, { tipo: 'Curso', plataforma: 'Udemy', titulo: 'Despliega tu API en AWS con EC2 y RDS', precio: 45, horas: 9, rating: 4.5 }],
+  'Node.js': [{ tipo: 'Video', plataforma: 'YouTube', titulo: 'Node.js y Express desde cero', precio: 0, horas: 8, rating: 4.7, rec: true }, { tipo: 'Curso', plataforma: 'Udemy', titulo: 'NestJS: APIs de verdad con Node', precio: 35, horas: 11, rating: 4.6 }],
+};
+const RAMAS = {
+  fe: { nombre: 'Desarrollador Frontend Jr', tiene: ['JavaScript', 'TypeScript', 'HTML y CSS'], falta: ['React'], ofertas: 412, sueldo: 'S/ 2,800 – 3,800', texto: 'Tus proyectos ya tienen interfaz: Angular con TypeScript y una web en HTML, CSS y JavaScript. Te falta React, que es el framework por defecto del mercado peruano.' },
+  qa: { nombre: 'Analista QA', tiene: ['SQL', 'Git', 'APIs REST'], falta: ['Pruebas funcionales', 'Pruebas de API'], ofertas: 298, sueldo: 'S/ 2,700 – 3,600', texto: 'Saber construir APIs te da ventaja para probarlas: es la skill de QA que menos gente tiene y la que más piden los puestos remotos.' },
+  da: { nombre: 'Analista de Datos Jr', tiene: ['SQL', 'Python'], falta: ['Power BI', 'Estadística'], ofertas: 356, sueldo: 'S/ 2,800 – 3,900', texto: 'SQL y Python son la mitad del rol. Con un tablero propio en Power BI y estadística básica ya compites por estos avisos.' },
+  ss: { nombre: 'Backend Semi-Senior', nivel: true, tiene: ['Java', 'Spring Boot', 'SQL', 'APIs REST', 'Git'], falta: ['Microservicios', 'Testing con JUnit', 'CI/CD', 'Mensajería (colas)'], ofertas: 233, sueldo: 'S/ 5,500 – 7,000', texto: 'El siguiente nivel después de 1 a 2 años como junior. Lo que cambia: diseñar servicios completos, probarlos y desplegarlos solos.' },
+};
+const MEJORAS = [
+  { id: 'm-edu', seg: 'edu', seccion: 'EDUCACIÓN', antes: 'Ingeniería de Sistema de Información', despues: 'Ingeniería de Sistemas de Información', kw: ['Sistemas'], razon: 'Corrección: así se llama la carrera en USIL, y así lo escribes en tu perfil.', peso: 1 },
+  { id: 'm-perfil', seg: 'perfil', seccion: 'PERFIL', antes: 'Estudiante de Ingeniería de Sistemas de Información con experiencia en el desarrollo de aplicaciones web utilizando Spring Boot, Angular y bases de datos relacionales. Participante activo en proyectos académicos de investigación y desarrollo de software, con interés en arquitectura de sistemas, desarrollo backend e inteligencia artificial aplicada. Busco una práctica pre profesional donde pueda contribuir en proyectos tecnológicos mientras fortalezco mis competencias.', despues: 'Estudiante de 8vo ciclo de Ingeniería de Sistemas de Información (USIL) orientado a desarrollo backend: APIs REST con Java y Spring Boot sobre MySQL y PostgreSQL. Participante activo en proyectos académicos de investigación y desarrollo de software, con interés en arquitectura de sistemas, desarrollo backend e inteligencia artificial aplicada. Busco una práctica pre profesional donde pueda contribuir en proyectos tecnológicos mientras fortalezco mis competencias.', kw: ['desarrollo backend', 'APIs REST', 'Java', 'Spring Boot'], razon: 'Java o Node.js aparece en 612 de tus 695 ofertas de Desarrollador Backend junior.', peso: 6 },
+  { id: 'm-sum-2', seg: 'sum2', seccion: 'PROYECTO · CADENA DE SUMINISTROS', antes: 'Backend: Implementé una API REST con Spring Boot, aplicando arquitectura por capas. Frontend: Desarrollé la interfaz de usuario modular y reactiva con Angular (TypeScript), consumiendo la API.', despues: 'Backend: Diseñé e implementé una API REST escalable con Spring Boot, aplicando arquitectura por capas (Controller, Service, Repository) y persistencia con Hibernate. Frontend: Consumo modular desde Angular.', kw: ['API REST', 'Spring Boot', 'arquitectura por capas', 'Hibernate'], razon: 'El 81% de las ofertas de Backend Jr evalúan arquitectura por capas y patrones de persistencia.', peso: 4 },
+  { id: 'm-sum-3', seg: 'sum3', seccion: 'PROYECTO · CADENA DE SUMINISTROS', antes: 'Base de datos: Modelé e implementé el esquema relacional en MySQL, definiendo entidades, relaciones y flujos de información críticos.', despues: 'Base de datos: Modelé el esquema relacional en MySQL con integridad referencial, índices y consultas SQL optimizadas para el procesamiento transaccional de stock.', kw: ['esquema relacional', 'MySQL', 'consultas SQL optimizadas'], razon: 'SQL es obligatorio en el 84% de ofertas de Backend Jr en Lima y Arequipa.', peso: 3 },
+  { id: 'm-dom-3', seg: 'dom3', seccion: 'PROYECTO · CONTROL DOMÓTICO', antes: 'Implementé en la parte del Backend con Python el API Cloud Speech-to-text de Google para el procesamiento de los comandos de voz.', despues: 'Backend en Python: Desarrollé los endpoints para recepción de audio e integración con Google Cloud Speech-to-Text API, procesando eventos de voz en tiempo real.', kw: ['Backend en Python', 'Google Cloud Speech-to-Text API', 'tiempo real'], razon: 'Integrar APIs en la nube demuestra capacidad de comunicación entre servicios heterogéneos.', confirmar: 'Python', alerta: 'Tu CV menciona la integración con Google Cloud en Python, pero no que hayas desarrollado los endpoints ni procesado en tiempo real. Si lo usas, te lo pueden preguntar en la entrevista.', peso: 2 },
+  { id: 'm-deb-1', seg: 'deb1', seccion: 'PROYECTO · SERVIDOR DEBIAN', antes: 'Diseñé la arquitectura del servidor con el objetivo de desplegar aplicaciones de proyectos web personales.', despues: 'Infraestructura Linux: Administré un servidor Debian 13 para despliegue de microservicios y aplicaciones web personales, configurando Apache y aislamiento de red.', kw: ['Infraestructura Linux', 'Debian 13', 'microservicios', 'Apache'], razon: 'El conocimiento de entornos Linux y despliegues web eleva la competitividad en vacantes junior.', peso: 2 },
+  { id: 'm-hab', seg: 'hab', seccion: 'HABILIDADES TÉCNICAS', antes: 'Lenguajes: Java, TypeScript/JavaScript, Python, SQL · Frameworks: Spring Boot, FastAPI, Angular', despues: 'Backend Core: Java, Spring Boot, Hibernate, APIs REST, SQL (PostgreSQL, MySQL), Git, Docker (conceptos), Python, Linux.', kw: ['Java', 'Spring Boot', 'APIs REST', 'SQL', 'Git', 'Docker'], razon: 'Poner las tecnologías obligatorias al inicio del bloque ayuda a pasar los filtros automáticos (ATS).', peso: 5 },
+];
+const KW_BASE = 62;
+const ring = (pct) => {
+  const c = pct === 100 ? '#5A7D0C' : pct >= 50 ? '#4B3BFF' : '#FF6B4A';
+  return `conic-gradient(${c} ${pct * 3.6}deg, #EEEDF8 0)`;
+};
+const match = (o, sk) => {
+  const ob = o.req.filter((r) => r.t === 'O'), de = o.req.filter((r) => r.t === 'D');
+  const has = (r) => sk.includes(r.k);
+  const oh = ob.filter(has).length;
+  return { pct: Math.round((oh / ob.length) * 100), oh, ot: ob.length, dh: de.filter(has).length, dt: de.length, faltan: ob.filter((r) => !has(r)).map((r) => r.k) };
+};
+const partir = (texto, kws) => {
+  let partes = [{ t: texto, kw: false }];
+  for (const kw of kws) {
+    partes = partes.flatMap((p) => {
+      if (p.kw) return [p];
+      const tr = p.t.split(kw);
+      return tr.flatMap((x, i) => (i < tr.length - 1 ? [{ t: x, kw: false }, { t: kw, kw: true }] : [{ t: x, kw: false }]));
+    }).filter((p) => p.t);
+  }
+  return partes;
+};
+const hace = (d) => `hace ${d} ${d === 1 ? 'día' : 'días'}`;
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { saved = {}; }
+    let bv = true;
+    try { bv = !localStorage.getItem(KEY + '-bv'); } catch (e) {}
+    this.state = Object.assign({
+      seccion: 'chat', sidebar: true, archivo: '', skills: [], removidas: [], dockerResp: null, ciudades: ['Lima'], diagHecho: false,
+      tab: 'rec', mod: 'Todas', orden: 'match', ofSel: null, guardadas: [], postuladas: [], aprendiendo: [],
+      aplicadas: [], confirmadas: [], descartadas: [], ofCtx: null, msgs: [], pasos: { cuenta: true },
+    }, saved, {
+      bienvenida: bv, diagFase: saved.diagHecho ? 'resultado' : 'subir', prog: 0, drag: false, err: '', fuente: null,
+      pregunta: null, info: false, panel: null, vista: 'mejoras', mejSel: null, copiado: false, chatTxt: '', toast: '', feedback: null,
+    });
+    this.fileRef = React.createRef();
+  }
+  componentDidUpdate() {
+    const s = this.state;
+    const keep = ['seccion', 'archivo', 'skills', 'removidas', 'dockerResp', 'ciudades', 'diagHecho', 'tab', 'mod', 'orden', 'ofSel', 'guardadas', 'postuladas', 'aprendiendo', 'aplicadas', 'confirmadas', 'descartadas', 'ofCtx', 'msgs', 'pasos', 'sidebar'];
+    try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(keep.map((k) => [k, s[k]])))); } catch (e) {}
+  }
+  componentWillUnmount() { clearInterval(this.t); clearTimeout(this.t2); clearTimeout(this.tt); }
+  ir(seccion, extra) { this.setState(Object.assign({ seccion, panel: null }, extra || {})); try { window.scrollTo({ top: 0 }); } catch (e) {} }
+  paso(id) { this.setState((s) => ({ pasos: Object.assign({}, s.pasos, { [id]: true }) })); }
+  avisar(t) { clearTimeout(this.tt); this.setState({ toast: t }); this.tt = setTimeout(() => this.setState({ toast: '' }), 2600); }
+  togg(list, x) { return list.includes(x) ? list.filter((y) => y !== x) : [...list, x]; }
+  pctMercado(sk) { return BASE_PCT + TRONCO.filter((t) => sk.includes(t.k)).reduce((a, t) => a + t.pct, 0); }
+  totalCiudades() { return this.state.ciudades.reduce((a, c) => a + CIUDADES[c], 0) || CIUDADES.Lima; }
+
+  iniciarEscaneo(nombre) {
+    clearInterval(this.t); clearTimeout(this.t2);
+    this.setState({ archivo: nombre, diagFase: 'escaneando', prog: 0, err: '', drag: false, fuente: null });
+    const t0 = Date.now();
+    this.t = setInterval(() => {
+      const p = Math.min(1, (Date.now() - t0) / 5000);
+      this.setState({ prog: p });
+      if (p >= 1) {
+        clearInterval(this.t);
+        this.t2 = setTimeout(() => this.setState({ diagFase: 'revisar', skills: DETECT.map((d) => d.k), removidas: [], dockerResp: null }), 450);
+      }
+    }, 50);
+  }
+  validar(f) {
+    if (!f) return;
+    if (f.type && f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) { this.setState({ err: 'Por ahora solo leo PDF. Exporta tu CV como PDF y vuelve a subirlo.', drag: false }); return; }
+    if (f.size > 5 * 1024 * 1024) { this.setState({ err: `Tu archivo pesa ${(f.size / 1048576).toFixed(1)} MB. Sube uno de hasta 5 MB.`, drag: false }); return; }
+    this.iniciarEscaneo(f.name);
+  }
+  usarDemo() {
+    const sk = DETECT.map((d) => d.k);
+    this.setState({ skills: sk, archivo: 'CV - Frank Li.pdf', diagHecho: true, diagFase: 'resultado', dockerResp: 'no', pasos: Object.assign({}, this.state.pasos, { cv: true }) });
+  }
+  responder(q) {
+    const t = q.toLowerCase();
+    if (t.includes('gana') || t.includes('sueldo')) return 'Un Backend Jr en Lima gana entre S/ 2,600 y S/ 3,800 al mes según los avisos activos. Los que piden Docker como obligatorio pagan desde S/ 3,500: es el salto más corto que tienes.';
+    if (t.includes('aprender') || t.includes('primero')) return 'Docker. Es la skill que más ofertas te abre y se aprende en unas 7 horas con tu propio proyecto. Te dejé los recursos en tu Ruta de aprendizaje.';
+    const r = Object.values(RAMAS).find((x) => t.includes(x.nombre.toLowerCase()));
+    if (r) return `Para ${r.nombre}: ya tienes ${r.tiene.join(', ')}. Te falta ${r.falta.join(' y ')}. Hay ${r.ofertas} ofertas activas con un sueldo típico de ${r.sueldo}. ${r.texto}`;
+    if (t.includes('entrevista')) return 'Prepárate para explicar tu API de cadena de suministros: cómo separaste capas, cómo modelaste la base y qué harías distinto. En Fintech Andina preguntan por OpenAPI y conciliación en PostgreSQL.';
+    return 'Buena pregunta. Con lo que veo en tu CV, tu mejor carta es el proyecto de cadena de suministros: Spring Boot, API REST y MySQL juntos. ¿Quieres que te diga en qué ofertas pesa más?';
+  }
+  enviar(texto) {
+    const q = (texto ?? this.state.chatTxt).trim();
+    if (!q) return;
+    this.setState((s) => ({ msgs: [...s.msgs, { de: 'yo', t: q }], chatTxt: '', seccion: 'chat', panel: null }));
+    setTimeout(() => this.setState((s) => ({ msgs: [...s.msgs, { de: 'lumi', t: this.responder(q) }] })), 700);
+  }
+  textoCV() {
+    const s = this.state;
+    const v = (id, orig) => { const m = MEJORAS.find((x) => x.id === id); return s.aplicadas.includes(id) ? m.despues : orig; };
+    const M = Object.fromEntries(MEJORAS.map((m) => [m.id, m.antes]));
+    return ['Frank Li Figueroa Rodríguez', '+51 910981285 | frankfrodriguez12@gmail.com | LinkedIn', '', 'EDUCACIÓN', 'Universidad San Ignacio de Loyola (USIL) – Lima, Perú', 'Marzo 2023 – Presente (Esperada graduación: Diciembre 2027)', v('m-edu', M['m-edu']), '', 'PERFIL', v('m-perfil', M['m-perfil']), '', 'EXPERIENCIA TÉCNICA Y PROYECTOS', 'Sistema web de gestión de cadena de suministros (Agos 2025)', '• Diseñé y desarrollé una aplicación web completa para optimizar el control de inventarios, modelando procesos de abastecimiento, almacenamiento y distribución.', '• ' + v('m-sum-2', M['m-sum-2']), '• ' + v('m-sum-3', M['m-sum-3']), '', 'Sistema de procesamiento de voz en una arquitectura Cliente-Servidor para un sistema de control domótico (Agos 2025)', '• Diseñé un sistema domótico basado en una arquitectura cliente–servidor para el control de dispositivos mediante comandos de voz.', '• Desplegué en la web una interfaz amigable utilizando Ngrok para la ejecución de comandos usando HTML, CSS y JavaScript.', '• ' + v('m-dom-3', M['m-dom-3']), '', 'Configuración de servidor web de auto hosting en Debian 13 (Linux) (Mar 2025)', '• ' + v('m-deb-1', M['m-deb-1']), '• Configuré dos máquinas virtuales para albergar las aplicaciones y la base de datos de manera independiente.', '• Configuré Apache (HTTP Server) como servidor para alojar las aplicaciones web.', '', 'HABILIDADES TÉCNICAS', s.aplicadas.includes('m-hab') ? MEJORAS[6].despues : 'Lenguajes: Java, TypeScript/JavaScript, Python, SQL, C/C++ (Arduino)\nFrameworks & Librerías: Spring Boot, FastAPI, Angular, Hibernate, Bootstrap\nBases de Datos & Herramientas: PostgreSQL, MySQL, Git, Docker (conceptos), Arduino IDE\nMetodologías & Conceptos: Desarrollo API REST, Modelado ER, Análisis de Requerimientos, Diseño de Sistemas, Scrum, MetricaV3', '', 'LOGROS Y ACTIVIDADES', '• Miembro activo del Grupo de Investigación de Ciencias de la Computación USIL (GICC).', '• Director de Proyectos e Investigación del IEEE Computer Society USIL.', '• Training Camp UPC 2025: mi equipo quedó en 4to lugar.', '• Database for Developers: Foundations y Next Level (Oracle Dev Gym, 2025).', '• Idiomas: Español (Nativo), Inglés (Intermedio B1 – en formación activa).'].join('\n');
+  }
+  aplicar(id) {
+    const m = MEJORAS.find((x) => x.id === id);
+    if (m.confirmar && !this.state.confirmadas.includes(id)) { this.avisar(`Primero confirma que usaste ${m.confirmar} en ese proyecto.`); return; }
+    this.setState((s) => ({ aplicadas: s.aplicadas.includes(id) ? s.aplicadas : [...s.aplicadas, id], mejSel: null, pasos: Object.assign({}, s.pasos, { adaptar: true }) }));
+  }
+
+  renderVals() {
+    const s = this.state;
+    const sk = s.skills;
+    const sec = s.seccion;
+    const gated = ['ofertas', 'ruta', 'cv'].includes(sec) && !s.diagHecho;
+    const T = this.totalCiudades();
+    const pct = this.pctMercado(sk);
+    const N = Math.round((T * pct) / 100);
+    const conMatch = OFERTAS.map((o) => Object.assign({}, o, { m: match(o, sk) }));
+    const hoyN = conMatch.filter((o) => o.m.pct === 100).length;
+
+    const navItems = [['chat', 'Consultar a Lumi'], ['diag', 'Mi diagnóstico'], ['ofertas', 'Ofertas para mí'], ['ruta', 'Ruta de aprendizaje'], ['cv', 'Adaptar mi CV']];
+    const pasosDef = [['cuenta', 'Creaste tu cuenta', 'chat'], ['cv', 'Sube tu CV', 'diag'], ['oferta', 'Revisa una oferta', 'ofertas'], ['ruta', 'Elige tu siguiente skill', 'ruta'], ['adaptar', 'Adapta tu CV', 'cv']];
+    const hechos = pasosDef.filter(([id]) => s.pasos[id]).length;
+
+    // diagnóstico
+    const fase = s.diagFase;
+    const stepIdx = fase === 'subir' || fase === 'escaneando' ? 1 : fase === 'revisar' ? 2 : 3;
+    const marcasRaw = s.diagFase === 'escaneando' ? DETECT.filter((d) => d.y <= s.prog) : [];
+    const marcas = marcasRaw.map((d) => ({ k: d.k, top: `calc(${d.y * 100}% - 10px)`, bg: '#C6F24E', fg: '#2F3A0E', chipBg: '#4B3BFF', chipFg: '#FFFFFF' }));
+    if (s.diagFase === 'escaneando' && s.prog >= DOCKER_Y) marcas.push({ k: 'Docker ?', top: `calc(${DOCKER_Y * 100}% - 10px)`, bg: '#FFE6DF', fg: '#B23A1E', chipBg: '#FFE6DF', chipFg: '#B23A1E' });
+    const p = s.prog;
+    const etDef = [[0, .2, 'Leyendo tu CV · 2 páginas'], [.2, .78, `Detectando skills · ${marcasRaw.length} encontradas`], [.78, .9, p >= .84 ? 'Tu perfil se parece más a Desarrollador Backend Jr' : 'Comparando con 35 roles del mercado'], [.9, 1.01, p >= .96 ? `Cruzando con ${CIUDADES.Lima} ofertas activas en Lima` : 'Cruzando con el mercado']];
+    const etapas = etDef.map(([a, b, t]) => {
+      const done = p >= b || (b > 1 && p >= 1), act = p >= a && !done;
+      return { t, dot: done ? '✓' : '', color: done || act ? '#17153A' : '#55527A', fw: act ? 700 : 500, dotBg: done ? '#C6F24E' : act ? '#4B3BFF' : '#FFFFFF', dotFg: done ? '#2F3A0E' : '#FFFFFF', dotBorder: done || act ? '0' : '2px solid #D6D3F5' };
+    });
+    const fuenteD = s.fuente ? DETECT.find((d) => d.k === s.fuente) : null;
+    const activas = DETECT.map((d) => d.k).filter((k) => !s.removidas.includes(k));
+
+    // ofertas
+    let lista = conMatch.filter((o) => (s.tab === 'rec' ? !s.postuladas.includes(o.id) : s.tab === 'guard' ? s.guardadas.includes(o.id) : s.postuladas.includes(o.id)));
+    if (s.mod !== 'Todas') lista = lista.filter((o) => o.modalidad === s.mod);
+    lista.sort((a, b) => (s.orden === 'match' ? b.m.pct - a.m.pct || a.dias - b.dias : a.dias - b.dias));
+    const sel = lista.find((o) => o.id === s.ofSel) || lista[0];
+    const recN = conMatch.filter((o) => !s.postuladas.includes(o.id)).length;
+    const horasDe = (k) => (TRONCO.find((t) => t.k === k) || { horas: 6 }).horas;
+    let d = {};
+    if (sel) {
+      const m = sel.m, ok = m.pct === 100;
+      d = {
+        ini: sel.empresa[0], logoBg: sel.logo, empresa: sel.empresa, ciudad: sel.ciudad, portal: sel.portal, hace: hace(sel.dias), puesto: sel.puesto, sueldo: sel.sueldo, modalidad: sel.modalidad,
+        pct: m.pct, ringBg: ring(m.pct), boxBg: ok ? '#F1FADF' : '#F3F2FF',
+        veredicto: ok ? 'Cumples todas las obligatorias. Puedes postular hoy.' : `Te falta ${m.faltan.join(' y ')} para cumplir todas las obligatorias.`,
+        resumen: `${m.oh} de ${m.ot} obligatorias · ${m.dh} de ${m.dt} deseables`,
+        reqs: sel.req.map((r) => { const t = sk.includes(r.k); return { k: r.k, f: r.f.replace(/^Deseable: /, ''), tipo: `${r.t === 'O' ? 'Obligatorio' : 'Deseable'} · ${r.n}`, estado: t ? '✓ Lo tienes' : r.t === 'O' ? '✗ Te falta' : '○ Te falta', bg: t ? '#C6F24E' : r.t === 'O' ? '#FFE6DF' : '#EEEDF8', fg: t ? '#2F3A0E' : r.t === 'O' ? '#B23A1E' : '#55527A' }; }),
+        intro: sel.intro, resp: sel.req.filter((r) => r.t === 'O').map((r) => r.f), beneficios: sel.beneficios, sobre: sel.sobre,
+        url: PORTAL_URL[sel.portal], primEsLink: ok, primEsRuta: !ok, falta1: m.faltan[0], falta1Horas: horasDe(m.faltan[0]),
+        onPostular: () => setTimeout(() => this.setState({ pregunta: sel.id }), 900),
+        onAprender: () => { const k = m.faltan[0]; this.ir('ruta', { panel: TRONCO.find((t) => t.k === k) ? { tipo: 'skill', k } : null }); if (TRONCO.find((t) => t.k === k)) this.paso('ruta'); },
+        onAdaptar: () => this.ir('cv', { ofCtx: sel.id }),
+        onGuardar: () => { const g = s.guardadas.includes(sel.id); this.setState({ guardadas: this.togg(s.guardadas, sel.id) }); this.avisar(g ? 'Quitada de guardadas' : 'Guardada. La encuentras en «Guardadas».'); },
+        guardarTxt: s.guardadas.includes(sel.id) ? 'Guardada' : 'Guardar', guardarBg: s.guardadas.includes(sel.id) ? '#F3F2FF' : '#FFFFFF', guardarFg: s.guardadas.includes(sel.id) ? '#4B3BFF' : '#17153A',
+        preguntar: s.pregunta === sel.id && !s.postuladas.includes(sel.id), postulada: s.postuladas.includes(sel.id),
+        siPostule: () => { this.setState({ postuladas: [...s.postuladas, sel.id], pregunta: null }); this.avisar('Listo. Pasó a «Postuladas».'); },
+        noPostule: () => this.setState({ pregunta: null }),
+        deshacerPost: () => this.setState({ postuladas: s.postuladas.filter((x) => x !== sel.id) }),
+      };
+    }
+    const vacio = s.tab === 'guard' && !s.guardadas.length ? { t: 'Aún no guardas ofertas', d: 'Usa «Guardar» en cualquier aviso para volver a él después.', cta: 'Ver recomendadas', onClick: () => this.setState({ tab: 'rec' }) }
+      : s.tab === 'post' && !s.postuladas.length ? { t: 'Todavía no registras postulaciones', d: 'Cuando postules en el portal, vuelve y Lumi te preguntará si lo hiciste para llevar la cuenta aquí.', cta: 'Ver recomendadas', onClick: () => this.setState({ tab: 'rec' }) }
+      : { t: `No hay ofertas en modalidad ${s.mod.toLowerCase()}`, d: 'Prueba con otra modalidad o quita el filtro.', cta: 'Quitar filtro', onClick: () => this.setState({ mod: 'Todas' }) };
+
+    // ruta
+    let acum = pct, primera = true;
+    const tronco = TRONCO.map((t, i) => {
+      const sabe = sk.includes(t.k), apr = s.aprendiendo.includes(t.k);
+      let estado = sabe ? 'sabe' : apr ? 'apr' : primera ? 'sig' : 'pend';
+      if (!sabe) { acum += t.pct; primera = false; }
+      const rama = ['fe', 'qa', 'da'][i + 1];
+      const st = { sabe: { bg: '#C6F24E', fg: '#2F3A0E', border: '0', shadow: 'none', tag: 'LO TIENES', tagBg: '#FFFFFF', tagFg: '#2F3A0E' }, sig: { bg: '#4B3BFF', fg: '#FFFFFF', border: '0', shadow: '0 0 0 6px rgba(75,59,255,.18), 0 8px 24px rgba(75,59,255,.3)', tag: 'SIGUIENTE', tagBg: '#C6F24E', tagFg: '#2F3A0E' }, apr: { bg: '#FFFFFF', fg: '#17153A', border: '2px solid #4B3BFF', shadow: '0 0 0 6px rgba(75,59,255,.12)', tag: 'APRENDIENDO', tagBg: '#4B3BFF', tagFg: '#FFFFFF' }, pend: { bg: '#FFFFFF', fg: '#17153A', border: '1px solid #928BC0', shadow: 'none', tag: `${t.horas} H`, tagBg: '#EEEDF8', tagFg: '#55527A' } }[estado];
+      return Object.assign({ k: t.k, nota: t.nota, gana: sabe ? 'Ya cuenta en tu diagnóstico' : `+${Math.round((T * t.pct) / 100)} ofertas · llegas a ${acum}%`, onClick: () => { this.setState({ panel: { tipo: 'skill', k: t.k }, feedback: null }); this.paso('ruta'); }, tieneRama: Boolean(rama), conector: rama ? '2px dashed #928BC0' : '0', rama: rama ? this.ramaVals(rama, sk) : {} }, st);
+    });
+    const ramasV = { fe: this.ramaVals('fe', sk), ss: this.ramaVals('ss', sk) };
+
+    let pn = {};
+    if (s.panel && s.panel.tipo === 'skill') {
+      const k = s.panel.k, t = TRONCO.find((x) => x.k === k), sabe = sk.includes(k), apr = s.aprendiendo.includes(k);
+      if (t) {
+        const unlocks = conMatch.filter((o) => o.m.faltan.length === 1 && o.m.faltan[0] === k).map((o) => ({ puesto: o.puesto, empresa: o.empresa }));
+        pn = {
+          eti: sabe ? 'LO TIENES' : apr ? 'APRENDIENDO' : 'SKILL DEL TRONCO', etiColor: sabe ? '#5A7D0C' : '#4B3BFF', titulo: k, texto: PORQUE[k],
+          hayGana: !sabe, gana: `+${Math.round((T * t.pct) / 100)} ofertas · +${t.pct} puntos de match · ~${t.horas} h`,
+          hayUnlocks: !sabe && unlocks.length > 0, unlocks, hayRecursos: !sabe, hayChips: false,
+          recursos: (RECURSOS[k] || []).slice().sort((a, b) => a.precio - b.precio).map((r) => ({ tipo: r.tipo, titulo: r.titulo, meta: `${r.plataforma} · ${r.horas} h${r.rating ? ' · ★ ' + r.rating : ''}${r.rec ? ' · Recomendado' : ''}`, precio: r.precio === 0 ? 'Gratis' : `S/ ${r.precio}`, precioBg: r.precio === 0 ? '#C6F24E' : '#EEEDF8', precioFg: r.precio === 0 ? '#2F3A0E' : '#55527A', bg: r.rec ? '#F7F7FC' : '#FFFFFF' })),
+          hayFeedback: s.feedback === k && sabe, feedback: `Ahora calzas con el ${pct}% de las ofertas.`,
+          acciones: sabe
+            ? [{ t: 'Ya no lo sé (deshacer)', bg: '#FFFFFF', fg: '#17153A', border: '2px solid #17153A', onClick: () => this.setState({ skills: sk.filter((x) => x !== k), feedback: null }) }]
+            : [{ t: 'Ya lo sé', bg: '#4B3BFF', fg: '#FFFFFF', border: '0', onClick: () => this.setState({ skills: [...sk, k], aprendiendo: s.aprendiendo.filter((x) => x !== k), feedback: k }) },
+               { t: apr ? 'Dejar de aprender' : 'Lo estoy aprendiendo', bg: '#FFFFFF', fg: '#17153A', border: '2px solid #17153A', onClick: () => this.setState({ aprendiendo: this.togg(s.aprendiendo, k) }) }],
+        };
+      } else {
+        const dd = DETECT.find((x) => x.k === k);
+        const n = conMatch.filter((o) => o.req.some((r) => r.k === k)).length;
+        pn = { eti: sk.includes(k) ? 'LO TIENES' : 'TE FALTA', etiColor: sk.includes(k) ? '#5A7D0C' : '#B23A1E', titulo: k, texto: `${PORQUE[k] || ''} Aparece en ${n} de los 8 avisos que tienes cargados.`, hayGana: false, hayUnlocks: false, hayRecursos: false, hayChips: false, hayFeedback: false,
+          acciones: [{ t: dd ? 'Ver dónde lo vi en mi CV' : 'Ir a mi diagnóstico', bg: '#FFFFFF', fg: '#17153A', border: '2px solid #17153A', onClick: () => this.ir('diag', { diagFase: 'revisar', fuente: dd ? k : null }) }] };
+      }
+    } else if (s.panel && s.panel.tipo === 'rama') {
+      const r = RAMAS[s.panel.id];
+      pn = { eti: r.nivel ? 'SIGUIENTE NIVEL' : 'OTRO ROL CON TU PERFIL', etiColor: '#4B3BFF', titulo: r.nombre, texto: r.texto, hayGana: true, gana: `${r.ofertas} ofertas activas · ${r.sueldo}`, hayChips: true, tiene: r.tiene.filter((k) => r.nivel || sk.includes(k)), falta: r.falta, hayUnlocks: false, hayRecursos: false, hayFeedback: false,
+        acciones: [{ t: 'Preguntar a Lumi por este rol', bg: '#4B3BFF', fg: '#FFFFFF', border: '0', onClick: () => this.enviar(`¿Qué necesito para pasar a ${r.nombre}?`) }] };
+    }
+
+    // cv
+    const orig = s.vista === 'original';
+    const segVals = {};
+    MEJORAS.forEach((m) => {
+      const ap = s.aplicadas.includes(m.id), desc = s.descartadas.includes(m.id), selm = s.mejSel === m.id;
+      const parts = (!orig && ap ? partir(m.despues, m.kw) : [{ t: m.antes, kw: false }]).map((pp) => ({ t: pp.t, bg: pp.kw ? '#DDF3C8' : 'transparent', fw: pp.kw ? 700 : 400, fg: pp.kw ? '#2F3A0E' : 'inherit' }));
+      const bg = orig || desc ? 'transparent' : ap ? '#EAF7E0' : m.confirmar ? '#FFF1EC' : '#EFE9FF';
+      segVals[m.seg] = { parts, bg, outline: selm && !orig ? '2px solid #4B3BFF' : 'none', onClick: () => { if (orig || desc) return; this.setState({ mejSel: m.id }); } };
+    });
+    if (segVals.edu.parts.length === 1 && !s.aplicadas.includes('m-edu')) segVals.edu.parts = [{ t: 'Ingeniería de Sistema de Información', bg: 'transparent', fw: 400, fg: 'inherit' }];
+    const mk = (m) => ({
+      id: m.id, seccion: m.seccion, corto: (s.mejSel === m.id ? m.despues : m.despues.slice(0, 110) + (m.despues.length > 110 ? '…' : '')), antes: m.antes, razon: m.razon, alerta: m.alerta, confirmar: m.confirmar,
+      abierta: s.mejSel === m.id, border: s.mejSel === m.id ? '2px solid #4B3BFF' : '1px solid #EEEDF8',
+      onSel: () => this.setState({ mejSel: m.id }),
+      onAplicar: (e) => { e && e.stopPropagation && e.stopPropagation(); this.aplicar(m.id); },
+      onDescartar: (e) => { e && e.stopPropagation && e.stopPropagation(); this.setState({ descartadas: [...s.descartadas, m.id], mejSel: null }); },
+      onDeshacer: () => this.setState({ aplicadas: s.aplicadas.filter((x) => x !== m.id) }),
+      onConfirmar: (e) => { e && e.preventDefault && e.preventDefault(); e && e.stopPropagation && e.stopPropagation(); this.setState({ confirmadas: this.togg(s.confirmadas, m.id) }); },
+      chk: s.confirmadas.includes(m.id) ? '✓' : '', chkBg: s.confirmadas.includes(m.id) ? '#4B3BFF' : '#FFFFFF', chkBorder: s.confirmadas.includes(m.id) ? '0' : '2px solid #928BC0',
+      aplBg: s.confirmadas.includes(m.id) ? '#4B3BFF' : '#C9C4FF', aplFg: s.confirmadas.includes(m.id) ? '#FFFFFF' : '#2E2A66',
+    });
+    const pend = MEJORAS.filter((m) => !s.aplicadas.includes(m.id) && !s.descartadas.includes(m.id));
+    const listas = pend.filter((m) => !m.confirmar), conf = pend.filter((m) => m.confirmar);
+    const kwPct = KW_BASE + MEJORAS.filter((m) => s.aplicadas.includes(m.id)).reduce((a, m) => a + m.peso, 0);
+    const ofCtx = s.ofCtx ? OFERTAS.find((o) => o.id === s.ofCtx) : null;
+
+    return {
+      lumi: html(LUMI_SVG, true), logo: html(LOGO_SVG, true),
+      ic: Object.fromEntries(Object.entries(ICONS).map(([k, v]) => [k, html(v)])),
+      sidebar: s.sidebar, toggleSidebar: () => this.setState({ sidebar: !s.sidebar }),
+      nav: navItems.map(([id, t]) => ({ t, bg: sec === id ? '#F3F2FF' : 'transparent', fw: sec === id ? 600 : 400, onClick: () => this.ir(id) })),
+      irChat: () => this.ir('chat'), irDiag: () => this.ir('diag'), irOfertas: () => this.ir('ofertas'), irRuta: () => this.ir('ruta'),
+      irRutaRamas: () => { this.usarDemoSilencioso(); this.ir('ruta', { panel: { tipo: 'rama', id: 'fe' } }); },
+      nuevaConsulta: () => this.ir('chat', { msgs: [], chatTxt: '' }),
+      checklistVisible: hechos < 5, pasosHechos: hechos, pasosPct: `${(hechos / 5) * 100}%`,
+      pasos: pasosDef.map(([id, t, to]) => { const ok = Boolean(s.pasos[id]); return { t, dot: ok ? '✓' : '', dotBg: ok ? '#C6F24E' : '#FFFFFF', dotFg: '#2F3A0E', dotBorder: ok ? '0' : '2px solid #D6D3F5', color: ok ? '#55527A' : '#17153A', deco: ok ? 'line-through' : 'none', onClick: () => this.ir(to) }; }),
+      abrirGuia: () => this.setState({ bienvenida: true }),
+      bienvenida: s.bienvenida,
+      cerrarGuia: () => { try { localStorage.setItem(KEY + '-bv', '1'); } catch (e) {} this.setState({ bienvenida: false }); },
+      empezarCV: () => { try { localStorage.setItem(KEY + '-bv', '1'); } catch (e) {} this.setState({ bienvenida: false }); this.ir('diag', s.diagHecho ? {} : { diagFase: 'subir' }); },
+      guiaPasos: [['1', 'Sube tu CV', 'Lo leo y detecto tus skills en segundos.'], ['2', 'Mira tus ofertas', 'Ordenadas por lo que ya cumples.'], ['3', 'Sigue tu ruta', 'Qué aprender para desbloquear más.'], ['4', 'Adapta tu CV', 'Con las palabras que usan los avisos.']].map(([n, t, dd], i) => ({ n, t, d: dd, bg: i === 0 ? '#4B3BFF' : '#F3F2FF', fg: i === 0 ? '#FFFFFF' : '#4B3BFF' })),
+
+      isChat: sec === 'chat', chatVacio: !s.msgs.length, chatConMsgs: s.msgs.length > 0,
+      msgs: s.msgs.map((m) => ({ t: m.t, esLumi: m.de === 'lumi', justify: m.de === 'lumi' ? 'flex-start' : 'flex-end', bg: m.de === 'lumi' ? '#FFFFFF' : '#4B3BFF', fg: m.de === 'lumi' ? '#17153A' : '#FFFFFF', border: m.de === 'lumi' ? '1px solid #EEEDF8' : '0' })),
+      sugerenciasChat: ['¿Cuánto gana un backend junior en Lima?', '¿Qué me conviene aprender primero?', '¿Cómo me preparo para la entrevista de Fintech Andina?'].map((t) => ({ t, onClick: () => this.enviar(t) })),
+      chatTxt: s.chatTxt, onChatTxt: (e) => this.setState({ chatTxt: e.target.value }), onChatKey: (e) => { if (e.key === 'Enter') this.enviar(); }, enviarChat: () => this.enviar(),
+
+      isGate: gated, gateEti: { ofertas: 'OFERTAS PARA MÍ', ruta: 'RUTA DE APRENDIZAJE', cv: 'ADAPTAR MI CV' }[sec] || '', usarDemo: () => this.usarDemo(),
+
+      isDiag: sec === 'diag',
+      diagTitulo: fase === 'resultado' ? 'Frank, este es tu punto de partida' : fase === 'revisar' ? 'Esto es lo que encontré en tu CV' : 'Frank, veamos con cuántas ofertas calzas hoy',
+      stepper: [['Tu CV'], ['Lo que encontré'], ['Tu match']].map(([t], i) => { const n = i + 1, done = stepIdx > n, act = stepIdx === n; return { t, dot: done ? '✓' : String(n), bg: act ? '#FFFFFF' : '#F3F2FF', border: act ? '2px solid #4B3BFF' : '1px solid #EEEDF8', dotBg: done ? '#C6F24E' : act ? '#4B3BFF' : '#FFFFFF', dotFg: done ? '#2F3A0E' : act ? '#FFFFFF' : '#55527A', fw: act ? 700 : 500 }; }),
+      faseSubir: fase === 'subir', faseEscaneo: fase === 'escaneando', faseRevisar: fase === 'revisar', faseResultado: fase === 'resultado',
+      dropBorder: s.drag ? '2px solid #4B3BFF' : '2px dashed #928BC0', dropBg: s.drag ? '#FFFFFF' : '#F3F2FF', dropScale: s.drag ? 'scale(1.01)' : 'none',
+      dropTitulo: s.drag ? 'Suéltalo, ya lo leo' : 'Suelta tu CV aquí',
+      onDragOver: (e) => { e.preventDefault(); if (!s.drag) this.setState({ drag: true }); },
+      onDragLeave: () => this.setState({ drag: false }),
+      onDrop: (e) => { e.preventDefault(); this.validar(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]); },
+      elegirArchivo: () => this.fileRef.current && this.fileRef.current.click(),
+      fileRef: this.fileRef, onFile: (e) => { this.validar(e.target.files && e.target.files[0]); e.target.value = ''; },
+      hayError: Boolean(s.err), err: s.err,
+      scanTop: `${Math.round(p * 1000) / 10}%`, marcas, marcasN: marcas.length, etapas, archivo: s.archivo,
+      cancelarEscaneo: () => { clearInterval(this.t); clearTimeout(this.t2); this.setState({ diagFase: 'subir', prog: 0 }); },
+      skillsN: activas.length + (s.dockerResp === 'si' ? 1 : 0),
+      volverSubir: () => this.setState({ diagFase: 'subir', fuente: null }),
+      chipsDetect: DETECT.map((dd) => { const on = !s.removidas.includes(dd.k), f = s.fuente === dd.k; return { k: dd.k, bg: on ? '#4B3BFF' : '#FFFFFF', fg: on ? '#FFFFFF' : '#55527A', border: f ? '3px solid #C6F24E' : on ? '3px solid transparent' : '1px dashed #928BC0', deco: on ? 'none' : 'line-through', onClick: () => this.setState({ fuente: f ? null : dd.k }) }; }),
+      hayFuente: Boolean(fuenteD),
+      fuente: fuenteD ? { k: fuenteD.k.toUpperCase(), src: fuenteD.src, accion: s.removidas.includes(fuenteD.k) ? `Volver a incluir ${fuenteD.k}` : `No lo sé usar: quitar ${fuenteD.k}`, onToggle: () => this.setState({ removidas: this.togg(s.removidas, fuenteD.k) }) } : {},
+      dockerSi: () => this.setState({ dockerResp: 'si' }), dockerNo: () => this.setState({ dockerResp: 'no' }),
+      dockerSiBg: s.dockerResp === 'si' ? '#4B3BFF' : '#EEEDF8', dockerSiFg: s.dockerResp === 'si' ? '#FFFFFF' : '#17153A',
+      dockerNoBg: s.dockerResp === 'no' ? '#4B3BFF' : '#EEEDF8', dockerNoFg: s.dockerResp === 'no' ? '#FFFFFF' : '#17153A',
+      chipsSug: SUGERIDAS.map((k) => { const on = (s.extra || []).includes(k); return { t: on ? `✓ ${k}` : `+ ${k}`, bg: on ? '#4B3BFF' : '#FFFFFF', fg: on ? '#FFFFFF' : '#17153A', border: on ? '1px solid #4B3BFF' : '1px solid #928BC0', onClick: () => this.setState({ extra: this.togg(s.extra || [], k) }) }; }),
+      chipsCiudad: Object.keys(CIUDADES).map((c) => { const on = s.ciudades.includes(c); return { t: c, n: CIUDADES[c], bg: on ? '#4B3BFF' : '#EEEDF8', fg: on ? '#FFFFFF' : '#17153A', onClick: () => this.setState({ ciudades: this.togg(s.ciudades, c) }) }; }),
+      sinCiudad: !s.ciudades.length,
+      ctaDiagTxt: s.ciudades.length ? 'Ver mi diagnóstico →' : 'Elige una ciudad para continuar',
+      ctaDiagBg: s.ciudades.length ? '#4B3BFF' : '#C9C4FF', ctaDiagFg: s.ciudades.length ? '#FFFFFF' : '#2E2A66', ctaDiagShadow: s.ciudades.length ? '0 8px 24px rgba(75,59,255,.3)' : 'none',
+      verDiagnostico: () => {
+        if (!s.ciudades.length) return;
+        const final = [...activas, ...(s.dockerResp === 'si' ? ['Docker'] : []), ...(s.extra || [])];
+        this.setState({ skills: final, diagHecho: true, diagFase: 'resultado', pasos: Object.assign({}, s.pasos, { cv: true }) });
+      },
+      res: { pct, n: N.toLocaleString('es-PE'), t: T.toLocaleString('es-PE'), ringBg: `conic-gradient(#C6F24E ${pct * 3.6}deg, #2E2A66 0)`, ciudades: s.ciudades.join(', ') || 'Lima', hoy: hoyN,
+        siguiente: (() => { const nx = TRONCO.find((t) => !sk.includes(t.k)); return nx ? `${nx.k}: +${Math.round((T * nx.pct) / 100)} ofertas en unas ${nx.horas} horas` : 'Ya cubres todo el tronco de Backend Jr'; })() },
+      skillsPerfil: sk, rehacer: () => this.setState({ diagFase: 'subir', prog: 0 }),
+
+      isOfertas: sec === 'ofertas' && s.diagHecho,
+      ofTitulo: `${hoyN} ofertas para postular hoy`,
+      ofSub: `y ${OFERTAS.length - hoyN} a una o dos skills de distancia. Ordenadas por cuánto cumples de lo obligatorio.`,
+      info: s.info, toggleInfo: () => this.setState({ info: !s.info }),
+      tabs: [['rec', 'Recomendadas', recN], ['guard', 'Guardadas', s.guardadas.length], ['post', 'Postuladas', s.postuladas.length]].map(([id, t, n]) => ({ t, n, fw: s.tab === id ? 700 : 500, bb: s.tab === id ? '3px solid #4B3BFF' : '3px solid transparent', onClick: () => this.setState({ tab: id, ofSel: null }) })),
+      filtros: ['Todas', 'Remoto', 'Híbrido', 'Presencial'].map((t) => ({ t, bg: s.mod === t ? '#17153A' : '#EEEDF8', fg: s.mod === t ? '#FFFFFF' : '#17153A', onClick: () => this.setState({ mod: t, ofSel: null }) })),
+      ordenTxt: s.orden === 'match' ? 'mejor match' : 'más recientes', toggleOrden: () => this.setState({ orden: s.orden === 'match' ? 'fecha' : 'match' }),
+      listaVacia: lista.length === 0, hayLista: lista.length > 0, vacio,
+      cards: lista.map((o) => { const on = sel && sel.id === o.id; return { id: o.id, puesto: o.puesto, empresa: o.empresa, ciudad: o.ciudad, modalidad: o.modalidad, sueldo: o.sueldo, portal: o.portal, hace: hace(o.dias), ini: o.empresa[0], logoBg: o.logo, pct: o.m.pct, ringBg: ring(o.m.pct),
+        linea: o.m.faltan.length ? `Te falta: ${o.m.faltan.join(', ')}` : '✓ Cumples todas las obligatorias', lineaColor: o.m.faltan.length ? '#B23A1E' : '#5A7D0C',
+        guardada: s.guardadas.includes(o.id), postulada: s.postuladas.includes(o.id),
+        border: on ? '2px solid #4B3BFF' : '2px solid transparent', shadow: on ? '0 6px 24px rgba(23,21,58,.08)' : 'none',
+        onClick: () => { this.setState({ ofSel: o.id, pregunta: null }); this.paso('oferta'); } }; }),
+      d,
+
+      isRuta: sec === 'ruta' && s.diagHecho,
+      base: CORE.map((k) => { const t = sk.includes(k); return { k, icon: t ? '✓' : '○', bg: t ? '#C6F24E' : '#FFFFFF', fg: t ? '#2F3A0E' : '#17153A', border: t ? '0' : '1px solid #928BC0', onClick: () => this.setState({ panel: { tipo: 'skill', k } }) }; }),
+      tronco, ramas: ramasV, pctFinal: acum,
+      hayPanel: Boolean(s.panel) && (sec === 'ruta'), pn, cerrarPanel: () => this.setState({ panel: null, feedback: null }),
+
+      isCV: sec === 'cv' && s.diagHecho,
+      verMejoras: () => this.setState({ vista: 'mejoras' }), verOriginal: () => this.setState({ vista: 'original', mejSel: null }),
+      vMejBg: orig ? 'transparent' : '#4B3BFF', vMejFg: orig ? '#55527A' : '#FFFFFF', vOriBg: orig ? '#4B3BFF' : 'transparent', vOriFg: orig ? '#FFFFFF' : '#55527A',
+      hayOfCtx: Boolean(ofCtx), ofCtxTxt: ofCtx ? `${ofCtx.puesto} · ${ofCtx.empresa}` : '', quitarOfCtx: () => this.setState({ ofCtx: null }),
+      copiarTxt: s.copiado ? '✓ Copiado' : 'Copiar texto',
+      copiarCV: async () => { try { await navigator.clipboard.writeText(this.textoCV()); } catch (e) {} this.setState({ copiado: true }); setTimeout(() => this.setState({ copiado: false }), 2200); },
+      descargarCV: () => { const w = window.open('', '_blank'); if (!w) { this.avisar('Permite ventanas emergentes para descargar el PDF.'); return; } w.document.write(`<html><head><title>CV - Frank Li</title><style>body{font-family:Arial,sans-serif;font-size:11pt;line-height:1.45;margin:2cm;white-space:pre-wrap}</style></head><body>${this.textoCV().replace(/&/g, '&amp;').replace(/</g, '&lt;')}</body></html>`); w.document.close(); w.focus(); w.print(); },
+      cv: segVals, habAplicada: !orig && s.aplicadas.includes('m-hab'), habOriginal: orig || !s.aplicadas.includes('m-hab'),
+      kwBase: KW_BASE, kwPct, kwBar: `${kwPct}%`, kwNota: kwPct === KW_BASE ? 'aplica mejoras para subirlo' : `+${kwPct - KW_BASE} puntos con tus cambios`,
+      listasN: listas.length, hayListas: listas.length > 0, mejListas: listas.map(mk),
+      aplicarListas: () => this.setState({ aplicadas: Array.from(new Set([...s.aplicadas, ...listas.map((m) => m.id)])), mejSel: null, pasos: Object.assign({}, s.pasos, { adaptar: true }) }),
+      hayConfirmar: conf.length > 0, confirmarN: conf.length, mejConfirmar: conf.map(mk),
+      hayAplicadas: s.aplicadas.length > 0, aplicadasN: s.aplicadas.length, mejAplicadas: MEJORAS.filter((m) => s.aplicadas.includes(m.id)).map(mk),
+      hayDescartadas: s.descartadas.length > 0, descartadasN: s.descartadas.length, restaurarDescartadas: () => this.setState({ descartadas: [] }),
+
+      hayToast: Boolean(s.toast), toast: s.toast,
+    };
+  }
+  usarDemoSilencioso() { if (!this.state.diagHecho) this.usarDemo(); }
+  ramaVals(id, sk) {
+    const r = RAMAS[id];
+    const falta = r.falta.filter((k) => !sk.includes(k));
+    return { nombre: r.nombre, ofertas: r.ofertas, dist: r.nivel ? `Con 1–2 años de experiencia · ${r.sueldo}` : `A ${falta.length} ${falta.length === 1 ? 'skill' : 'skills'}: ${falta.join(', ')}`, onClick: () => this.setState({ panel: { tipo: 'rama', id } }) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F7F7FC;color:#17153A;font-family:'Onest',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#4B3BFF;text-decoration:none;font-weight:600}a:hover{color:#3326D9;text-decoration:underline}
+*{box-sizing:border-box}
+</style>
+</helmet>
+
+<div style="max-width:1120px;margin:0 auto;padding:56px 28px 120px;display:flex;flex-direction:column;gap:72px">
+
+<header data-screen-label="00 Portada" style="display:flex;flex-direction:column;gap:18px">
+  <span style="font-size:12px;font-weight:700;letter-spacing:.06em;color:#4B3BFF">LMI-U · ANÁLISIS UX/UI · PARA DISCUTIR CON EL PO</span>
+  <h1 style="font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:clamp(36px,5vw,56px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance">De “dashboard honesto” a un copiloto de empleo que se siente familiar</h1>
+  <p style="font-size:18px;line-height:1.55;color:#55527A;margin:0;max-width:760px;text-wrap:pretty">Revisión del prototipo (código en <code>src/pages</code>) contra los 5 casos de uso del PO y la spec “motor de decisión”. Cada caso tiene hallazgos, estados faltantes y 2–3 alternativas con evidencia. Nada se implementa hasta que elijas.</p>
+  <nav style="display:flex;flex-wrap:wrap;gap:8px">
+    <a href="#resumen" style="padding:8px 14px;border-radius:999px;background:#FFFFFF;border:1px solid #EEEDF8;font-size:13px;color:#17153A">Resumen</a>
+    <a href="#u1" style="padding:8px 14px;border-radius:999px;background:#FFFFFF;border:1px solid #EEEDF8;font-size:13px;color:#17153A">1 · Bienvenida</a>
+    <a href="#u2" style="padding:8px 14px;border-radius:999px;background:#FFFFFF;border:1px solid #EEEDF8;font-size:13px;color:#17153A">2 · Mi diagnóstico</a>
+    <a href="#u3" style="padding:8px 14px;border-radius:999px;background:#FFFFFF;border:1px solid #EEEDF8;font-size:13px;color:#17153A">3 · Ofertas</a>
+    <a href="#u4" style="padding:8px 14px;border-radius:999px;background:#FFFFFF;border:1px solid #EEEDF8;font-size:13px;color:#17153A">4 · Ruta</a>
+    <a href="#u5" style="padding:8px 14px;border-radius:999px;background:#FFFFFF;border:1px solid #EEEDF8;font-size:13px;color:#17153A">5 · Adaptar CV</a>
+    <a href="#writing" style="padding:8px 14px;border-radius:999px;background:#FFFFFF;border:1px solid #EEEDF8;font-size:13px;color:#17153A">UX Writing</a>
+    <a href="#fuentes" style="padding:8px 14px;border-radius:999px;background:#FFFFFF;border:1px solid #EEEDF8;font-size:13px;color:#17153A">Fuentes</a>
+  </nav>
+</header>
+
+<section id="resumen" data-screen-label="01 Resumen" style="display:flex;flex-direction:column;gap:24px">
+  <h2 style="font-family:'Bricolage Grotesque',sans-serif;font-size:32px;font-weight:700;letter-spacing:-.01em;margin:0">Resumen: lo que más pesa</h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px">
+    <div style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px">
+      <span style="align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.05em;padding:3px 10px;border-radius:999px;background:#FFE6DF;color:#B23A1E">CRÍTICO · REGLA DE NEGOCIO</span>
+      <strong style="font-size:16px;line-height:1.35">“Aplicar todas” confirma por el usuario lo que él debía confirmar</strong>
+      <span style="font-size:14px;line-height:1.55;color:#55527A">En <code>CV.jsx</code>, <code>aplicarTodas()</code> y <code>alternarAplicada()</code> marcan como confirmadas las mejoras que piden “Sí, usé X ahí”. Eso rompe el anti-objetivo de la spec: el CV no puede afirmar experiencia que nadie confirmó.</span>
+    </div>
+    <div style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px">
+      <span style="align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.05em;padding:3px 10px;border-radius:999px;background:#FFE6DF;color:#B23A1E">CRÍTICO · CONFIANZA</span>
+      <strong style="font-size:16px;line-height:1.35">El CV de “Valeria Ríos” muestra el correo de otra persona</strong>
+      <span style="font-size:14px;line-height:1.55;color:#55527A">El encabezado combina el nombre de la sesión con el contacto de <code>CV_FRANK_RAW</code>. Un tester lo nota en 2 segundos y deja de creer en el resto del CV.</span>
+    </div>
+    <div style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px">
+      <span style="align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.05em;padding:3px 10px;border-radius:999px;background:#F3F2FF;color:#4B3BFF">ALTO · AFFORDANCE ROTA</span>
+      <strong style="font-size:16px;line-height:1.35">“Arrastra tu CV” no acepta arrastrar</strong>
+      <span style="font-size:14px;line-height:1.55;color:#55527A"><code>Diagnostico.jsx</code> no tiene <code>onDrop</code>/<code>onDragOver</code>. Si el usuario suelta el PDF, el navegador lo abre en otra pestaña y pierde el flujo.</span>
+    </div>
+    <div style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px">
+      <span style="align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.05em;padding:3px 10px;border-radius:999px;background:#F3F2FF;color:#4B3BFF">ALTO · PERCEPCIÓN DE VALOR</span>
+      <strong style="font-size:16px;line-height:1.35">El momento “la IA leyó mi CV” dura 1,6 s y no muestra nada del CV</strong>
+      <span style="font-size:14px;line-height:1.55;color:#55527A">La lectura del CV es instantánea y la carga ocurre después, en el paso 3, con tres líneas de texto. El usuario nunca ve <em>qué</em> encontró Lumi ni <em>dónde</em>.</span>
+    </div>
+    <div style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px">
+      <span style="align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.05em;padding:3px 10px;border-radius:999px;background:#F3F2FF;color:#4B3BFF">ALTO · JERARQUÍA</span>
+      <strong style="font-size:16px;line-height:1.35">Ofertas explica la metodología antes de mostrar ofertas</strong>
+      <span style="font-size:14px;line-height:1.55;color:#55527A">El primer bloque es una nota sobre “181 de 581 y 8 cargados”. Es una preocupación interna (honestidad del mock) que llega al usuario como ruido. La lista empieza por debajo del pliegue.</span>
+    </div>
+    <div style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px">
+      <span style="align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.05em;padding:3px 10px;border-radius:999px;background:#F3F2FF;color:#4B3BFF">ALTO · FLUJO</span>
+      <strong style="font-size:16px;line-height:1.35">Las secciones no se empujan entre sí</strong>
+      <span style="font-size:14px;line-height:1.55;color:#55527A">La tarjeta de oferta no dice qué desbloquea aprender lo que falta, y la ruta no dice a qué ofertas lleva. El puente Oferta → Ruta → CV, que es el negocio, existe solo como botones secundarios en el detalle.</span>
+    </div>
+  </div>
+</section>
+
+<section id="u1" data-screen-label="02 Caso 1 Bienvenida" style="display:flex;flex-direction:column;gap:28px">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <span style="font-size:12px;font-weight:700;letter-spacing:.06em;color:#4B3BFF">CASO DE USO 1 · CONSULTAR A LUMI · PRIMER INICIO DE SESIÓN</span>
+    <h2 style="font-family:'Bricolage Grotesque',sans-serif;font-size:32px;font-weight:700;letter-spacing:-.01em;margin:0;text-wrap:balance">Una guía que no se sienta como un manual</h2>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <strong style="font-size:13px;letter-spacing:.05em;color:#55527A">HALLAZGOS</strong>
+      <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.55">
+        <li>El login aterriza en un chat vacío: el usuario no sabe que existen el diagnóstico, las ofertas ni la ruta (heurística 6, reconocer antes que recordar).</li>
+        <li>3 de 5 ítems del menú llevan “Pro” antes de que el usuario sepa qué hacen: la primera impresión es “casi todo está bloqueado”.</li>
+        <li>El logo lleva a <code>/diagnostico</code> y el login a <code>/chat</code>: dos “inicios” distintos.</li>
+      </ul>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <strong style="font-size:13px;letter-spacing:.05em;color:#55527A">ESTADOS QUE FALTAN</strong>
+      <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.55">
+        <li>“Ya la vi / no volver a mostrar” persistido por usuario.</li>
+        <li>Volver a abrir la guía desde el menú de perfil o un “?”.</li>
+        <li>Usuario que cierra la guía a la mitad: ¿retoma o se descarta?</li>
+      </ul>
+    </div>
+  </div>
+  <div style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:20px;padding:20px 22px;font-size:14.5px;line-height:1.6;color:#55527A">
+    <strong style="color:#17153A">Lo que dice la evidencia.</strong> NN/g encontró que los tutoriales tipo carrusel <span style="color:#17153A">interrumpen, no mejoran el desempeño en la tarea y se olvidan rápido</span>, y que los usuarios suelen saltarlos. En su test con 70 usuarios, leer el tutorial no hizo a nadie más rápido. Recomiendan que la instrucción sea breve, opcional y limitada a lo mínimo, y preferir ayuda contextual. El pedido del PO (popup didáctico y liviano) es compatible si el popup lleva a una acción y no a leer.
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px">
+    <article id="u1a" style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;background:#17153A;color:#FFFFFF">1A</span><strong style="font-size:17px">Carrusel de 3 tarjetas con Lumi</strong></div>
+      <div style="height:150px;border-radius:16px;background:#F3F2FF;display:flex;align-items:center;justify-content:center;padding:14px">
+        <div style="width:72%;height:100%;background:#FFFFFF;border-radius:14px;border:1px solid #EEEDF8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px">
+          <div style="width:46px;height:46px;border-radius:50%;background:#C6F24E"></div>
+          <div style="width:70%;height:8px;border-radius:4px;background:#17153A"></div>
+          <div style="width:50%;height:6px;border-radius:3px;background:#D6D3F5"></div>
+          <div style="display:flex;gap:4px"><span style="width:14px;height:5px;border-radius:3px;background:#4B3BFF"></span><span style="width:5px;height:5px;border-radius:3px;background:#D6D3F5"></span><span style="width:5px;height:5px;border-radius:3px;background:#D6D3F5"></span></div>
+        </div>
+      </div>
+      <span style="font-size:14px;line-height:1.55;color:#55527A">Lo que pidió el PO, en su versión mínima: 3 pantallas (Diagnóstico → Ofertas → Ruta y CV), una ilustración de Lumi por pose, una frase cada una, “Saltar” visible y reabrible.</span>
+      <span style="font-size:13px;line-height:1.5"><strong>A favor:</strong> rápido de construir, controla el mensaje. <strong>En contra:</strong> es el formato que NN/g documenta como el más saltado; no deja nada hecho.</span>
+    </article>
+    <article id="u1b" style="background:#FFFFFF;border:2px solid #4B3BFF;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;background:#4B3BFF;color:#FFFFFF">1B</span><strong style="font-size:17px">Bienvenida de 1 pantalla + checklist “Tus primeros pasos”</strong><span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:#C6F24E;color:#2F3A0E">RECOMENDADA</span></div>
+      <div style="height:150px;border-radius:16px;background:#F3F2FF;display:grid;grid-template-columns:1fr 1.3fr;gap:10px;padding:14px">
+        <div style="background:#FFFFFF;border-radius:12px;border:1px solid #EEEDF8;display:flex;flex-direction:column;gap:6px;padding:10px">
+          <div style="display:flex;gap:6px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:#C6F24E"></span><span style="flex:1;height:6px;border-radius:3px;background:#D6D3F5"></span></div>
+          <div style="display:flex;gap:6px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:#4B3BFF"></span><span style="flex:1;height:6px;border-radius:3px;background:#17153A"></span></div>
+          <div style="display:flex;gap:6px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;border:2px solid #D6D3F5"></span><span style="flex:1;height:6px;border-radius:3px;background:#D6D3F5"></span></div>
+          <div style="display:flex;gap:6px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;border:2px solid #D6D3F5"></span><span style="flex:1;height:6px;border-radius:3px;background:#D6D3F5"></span></div>
+          <div style="margin-top:auto;height:5px;border-radius:3px;background:#EEEDF8"><div style="width:25%;height:100%;border-radius:3px;background:#4B3BFF"></div></div>
+        </div>
+        <div style="background:#FFFFFF;border-radius:12px;border:1px solid #EEEDF8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px">
+          <div style="width:40px;height:40px;border-radius:50%;background:#C6F24E"></div>
+          <div style="width:80%;height:8px;border-radius:4px;background:#17153A"></div>
+          <div style="width:60%;height:22px;border-radius:999px;background:#4B3BFF"></div>
+        </div>
+      </div>
+      <span style="font-size:14px;line-height:1.55;color:#55527A">Un modal con Lumi saludando: qué hace la app en una frase, los 4 pasos dibujados como un mini-mapa y un único botón “Empezar por mi CV”. Al cerrar, queda una checklist en la barra lateral con el paso 1 ya marcado (“Creaste tu cuenta ✓”).</span>
+      <span style="font-size:13px;line-height:1.5"><strong>Evidencia:</strong> progreso dotado (Nunes y Drèze 2006) y gradiente de meta (Kivetz et al. 2006): las personas aceleran cuando ven el final cerca. Patrón usado por Notion, Asana y LinkedIn (“Completa tu perfil”). <strong>En contra:</strong> ocupa espacio permanente en la barra hasta completarse.</span>
+    </article>
+    <article id="u1c" style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;background:#17153A;color:#FFFFFF">1C</span><strong style="font-size:17px">Tour guiado sobre la interfaz real</strong></div>
+      <div style="height:150px;border-radius:16px;background:#F3F2FF;display:grid;grid-template-columns:.7fr 2fr;gap:8px;padding:14px;position:relative">
+        <div style="background:#FFFFFF;border-radius:10px;display:flex;flex-direction:column;gap:6px;padding:8px">
+          <span style="height:6px;border-radius:3px;background:#D6D3F5"></span>
+          <span style="height:14px;border-radius:6px;background:#FFFFFF;outline:3px solid #4B3BFF"></span>
+          <span style="height:6px;border-radius:3px;background:#D6D3F5"></span><span style="height:6px;border-radius:3px;background:#D6D3F5"></span>
+        </div>
+        <div style="background:rgba(15,14,41,.18);border-radius:10px"></div>
+        <div style="position:absolute;left:34%;top:34px;width:44%;background:#17153A;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:5px"><span style="height:6px;width:80%;border-radius:3px;background:#FFFFFF"></span><span style="height:5px;width:60%;border-radius:3px;background:#8A80FF"></span></div>
+      </div>
+      <span style="font-size:14px;line-height:1.55;color:#55527A">Coach-marks que resaltan cada sección del menú (4 globos), con Lumi en el globo. Luego, una pista contextual la primera vez que se entra a cada sección.</span>
+      <span style="font-size:13px;line-height:1.5"><strong>A favor:</strong> enseña sobre la UI real (Figma, Slack). <strong>En contra:</strong> sigue siendo “push”; en desktop con barra colapsable es frágil de mantener.</span>
+    </article>
+  </div>
+</section>
+
+<section id="u2" data-screen-label="03 Caso 2 Diagnostico" style="display:flex;flex-direction:column;gap:28px">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <span style="font-size:12px;font-weight:700;letter-spacing:.06em;color:#4B3BFF">CASO DE USO 2 · MI DIAGNÓSTICO</span>
+    <h2 style="font-family:'Bricolage Grotesque',sans-serif;font-size:32px;font-weight:700;letter-spacing:-.01em;margin:0;text-wrap:balance">Que el usuario vea a Lumi leyendo su CV</h2>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <strong style="font-size:13px;letter-spacing:.05em;color:#55527A">HALLAZGOS</strong>
+      <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.55">
+        <li>Tras subir, aparecen 21 chips: los detectados en morado mezclados con el catálogo completo. No se distingue “lo encontré en tu CV” de “podrías agregarlo”, ni dónde se encontró cada skill.</li>
+        <li>El stepper anuncia 3 pasos, pero el 3 es una pantalla de carga, no una decisión.</li>
+        <li>“Continuar” deshabilitado sin explicar por qué (heurística 1, visibilidad del estado).</li>
+        <li>La meta de la spec es que el diagnóstico salga de leer el CV; la opción manual pesa igual visualmente que la principal.</li>
+      </ul>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <strong style="font-size:13px;letter-spacing:.05em;color:#55527A">ESTADOS QUE FALTAN</strong>
+      <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.55">
+        <li>Arrastrando sobre la zona (hover de drop).</li>
+        <li>PDF escaneado o sin texto: “No pude leer el texto de tu CV”.</li>
+        <li>CV leído pero con 0–2 skills detectadas.</li>
+        <li>Falla de red o tiempo de espera durante el análisis, con reintento.</li>
+        <li>Cancelar el análisis a mitad sin perder el archivo.</li>
+      </ul>
+    </div>
+  </div>
+  <div style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:20px;padding:20px 22px;font-size:14.5px;line-height:1.6;color:#55527A">
+    <strong style="color:#17153A">Lo que dice la evidencia.</strong> Buell y Norton (Harvard, 2011) llamaron <em>labor illusion</em> a un efecto medido en 5 experimentos: cuando un sitio muestra el trabajo que está haciendo, las personas pueden preferirlo aunque tarde más que uno instantáneo con el mismo resultado. En su estudio de viajes, ver la barra, los sitios consultados y resultados intermedios aumentó la satisfacción. Condición: la espera tiene que mostrar trabajo real y relevante (aquí, las skills del propio CV), no una barra genérica.
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px">
+    <article id="u2a" style="background:#FFFFFF;border:2px solid #4B3BFF;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;background:#4B3BFF;color:#FFFFFF">2A</span><strong style="font-size:17px">Escáner del CV en vivo</strong><span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:#C6F24E;color:#2F3A0E">RECOMENDADA</span></div>
+      <div style="height:150px;border-radius:16px;background:#F3F2FF;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px">
+        <div style="background:#FFFFFF;border-radius:10px;border:1px solid #EEEDF8;padding:10px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden">
+          <span style="height:7px;width:60%;border-radius:3px;background:#17153A"></span>
+          <span style="height:5px;border-radius:3px;background:#EEEDF8"></span>
+          <span style="height:5px;width:80%;border-radius:3px;background:#EEEDF8"></span>
+          <span style="height:9px;width:30%;border-radius:3px;background:#C6F24E"></span>
+          <span style="height:5px;border-radius:3px;background:#EEEDF8"></span>
+          <span style="height:9px;width:40%;border-radius:3px;background:#C6F24E"></span>
+          <div style="position:absolute;left:0;right:0;top:58%;height:2px;background:#4B3BFF;box-shadow:0 0 12px #4B3BFF"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;justify-content:center">
+          <span style="height:18px;width:60%;border-radius:999px;background:#4B3BFF"></span>
+          <span style="height:18px;width:45%;border-radius:999px;background:#4B3BFF"></span>
+          <span style="height:18px;width:70%;border-radius:999px;background:#4B3BFF;opacity:.4"></span>
+          <span style="height:6px;width:90%;border-radius:3px;background:#17153A;margin-top:6px"></span>
+        </div>
+      </div>
+      <span style="font-size:14px;line-height:1.55;color:#55527A">Miniatura del CV a la izquierda con una línea de escaneo; cada keyword encontrada se resalta en lima y “vuela” como chip a la bandeja de la derecha. Abajo, 4 etapas con contadores reales: leer texto → detectar skills (n) → cruzar con 581 ofertas → calcular tu match. Termina en el porcentaje animado. 6–8 s, con “Cancelar”.</span>
+      <span style="font-size:13px;line-height:1.5"><strong>Referentes:</strong> Jobscan y Teal muestran keywords resaltadas sobre el documento. <strong>En contra:</strong> más trabajo de animación; hay que respetar <code>prefers-reduced-motion</code>.</span>
+    </article>
+    <article id="u2b" style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;background:#17153A;color:#FFFFFF">2B</span><strong style="font-size:17px">Lumi narra lo que encuentra</strong></div>
+      <div style="height:150px;border-radius:16px;background:#F3F2FF;display:flex;flex-direction:column;gap:8px;padding:14px;justify-content:center">
+        <div style="display:flex;gap:8px;align-items:center"><span style="width:28px;height:28px;border-radius:50%;background:#C6F24E;flex:none"></span><span style="height:22px;width:70%;border-radius:12px;background:#FFFFFF;border:1px solid #EEEDF8"></span></div>
+        <div style="display:flex;gap:8px;align-items:center"><span style="width:28px;flex:none"></span><span style="height:22px;width:55%;border-radius:12px;background:#FFFFFF;border:1px solid #EEEDF8"></span></div>
+        <div style="display:flex;gap:8px;align-items:center"><span style="width:28px;flex:none"></span><span style="height:22px;width:40%;border-radius:12px;background:#FFFFFF;border:1px dashed #928BC0"></span></div>
+      </div>
+      <span style="font-size:14px;line-height:1.55;color:#55527A">Burbujas tipo chat que aparecen una tras otra: “Encontré Java y Spring Boot en tu proyecto de cadena de suministros”, “Veo SQL en dos proyectos”, “No veo Docker: lo anoto”. Cada burbuja cita la parte del CV.</span>
+      <span style="font-size:13px;line-height:1.5"><strong>A favor:</strong> refuerza la personalidad de Lumi y explica el porqué (transparencia). <strong>En contra:</strong> más texto que leer; menos impacto visual que 2A.</span>
+    </article>
+    <article id="u2c" style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;background:#17153A;color:#FFFFFF">2C</span><strong style="font-size:17px">Pipeline con resultados parciales</strong></div>
+      <div style="height:150px;border-radius:16px;background:#F3F2FF;display:flex;flex-direction:column;gap:8px;padding:14px;justify-content:center">
+        <div style="display:flex;gap:8px;align-items:center"><span style="width:14px;height:14px;border-radius:50%;background:#C6F24E"></span><span style="height:7px;width:40%;border-radius:3px;background:#17153A"></span><span style="margin-left:auto;height:14px;width:34px;border-radius:999px;background:#FFFFFF"></span></div>
+        <div style="display:flex;gap:8px;align-items:center"><span style="width:14px;height:14px;border-radius:50%;background:#C6F24E"></span><span style="height:7px;width:55%;border-radius:3px;background:#17153A"></span><span style="margin-left:auto;height:14px;width:34px;border-radius:999px;background:#FFFFFF"></span></div>
+        <div style="display:flex;gap:8px;align-items:center"><span style="width:14px;height:14px;border-radius:50%;border:3px solid #4B3BFF"></span><span style="height:7px;width:50%;border-radius:3px;background:#55527A"></span></div>
+        <div style="height:6px;border-radius:3px;background:#FFFFFF;margin-top:6px"><div style="width:62%;height:100%;border-radius:3px;background:#4B3BFF"></div></div>
+      </div>
+      <span style="font-size:14px;line-height:1.55;color:#55527A">La pantalla actual, mejorada: más etapas, cada una con su número real (“12 skills”, “581 ofertas”, “181 en las que calzas”), y Lumi con pose <code>piensa</code> → <code>celebra</code>.</span>
+      <span style="font-size:13px;line-height:1.5"><strong>A favor:</strong> el cambio más barato. <strong>En contra:</strong> no muestra el CV, que es lo que el PO quiere que impacte.</span>
+    </article>
+  </div>
+  <div style="background:#17153A;color:#D6D3F5;border-radius:20px;padding:20px 22px;font-size:14.5px;line-height:1.6">
+    <strong style="color:#FFFFFF">Se aplica con cualquier alternativa:</strong> separar “Encontré en tu CV” (con la línea donde aparece) de “¿También sabes…?” (sugeridas para el rol); drag &amp; drop real; botón deshabilitado con motivo (“Sube tu CV para continuar”); pasar de 3 a 2 pasos visibles (Perfil, Meta) y tratar el análisis como transición, no como paso.
+  </div>
+</section>
+
+<section id="u3" data-screen-label="04 Caso 3 Ofertas" style="display:flex;flex-direction:column;gap:28px">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <span style="font-size:12px;font-weight:700;letter-spacing:.06em;color:#4B3BFF">CASO DE USO 3 · OFERTAS PARA MÍ + DETALLE</span>
+    <h2 style="font-family:'Bricolage Grotesque',sans-serif;font-size:32px;font-weight:700;letter-spacing:-.01em;margin:0;text-wrap:balance">Lista que despierta curiosidad, detalle que se siente como LinkedIn</h2>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <strong style="font-size:13px;letter-spacing:.05em;color:#55527A">HALLAZGOS · LISTA</strong>
+      <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.55">
+        <li>El titular habla en negativo (“No leas 30 avisos”) y la nota explica la metodología antes que el valor.</li>
+        <li>Las tarjetas no tienen logo, descripción breve ni “por qué te la recomendamos”: todas se ven iguales.</li>
+        <li>El bloque lima con el % es el elemento más fuerte, pero no dice qué gano si cierro la brecha (“aprende Docker → +12 ofertas”).</li>
+        <li>No hay filtros (modalidad, ciudad, sueldo), ni guardar, ni marcar “postulé”.</li>
+      </ul>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <strong style="font-size:13px;letter-spacing:.05em;color:#55527A">HALLAZGOS · DETALLE</strong>
+      <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.55">
+        <li>El botón más grande de la página es “Volver”, a todo el ancho (Ley de Fitts aplicada al revés).</li>
+        <li>Los requisitos aparecen dos veces: en la columna y en el panel lateral.</li>
+        <li>No hay descripción del puesto, responsabilidades, beneficios ni empresa: no se reconoce como un aviso (Ley de Jakob).</li>
+        <li>Con 100% de match, la acción primaria sigue siendo “Adaptar mi CV” y no “Postular”.</li>
+      </ul>
+      <strong style="font-size:13px;letter-spacing:.05em;color:#55527A;margin-top:6px">ESTADOS QUE FALTAN</strong>
+      <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.55">
+        <li>Oferta cerrada o vencida · filtros sin resultados · lista cargando (skeleton) · ya postulaste.</li>
+      </ul>
+    </div>
+  </div>
+  <div style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:20px;padding:20px 22px;font-size:14.5px;line-height:1.6;color:#55527A">
+    <strong style="color:#17153A">Lo que dice la evidencia.</strong> LinkedIn lanzó “How You Match” en 2018 como una checklist a la derecha del aviso que compara educación, skills, experiencia y cargo con lo que pide la empresa. Hoy los usuarios lo leen como “4 de 10 skills”. Es el patrón que tus usuarios ya conocen (Ley de Jakob: la gente pasa la mayor parte del tiempo en otros sitios y espera que el tuyo funcione igual). La diferencia de Lumi está en lo que LinkedIn no hace: la cita del aviso que sustenta cada requisito y el camino para cerrar la brecha.
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px">
+    <article id="u3a" style="background:#FFFFFF;border:2px solid #4B3BFF;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;background:#4B3BFF;color:#FFFFFF">3A</span><strong style="font-size:17px">Vista dividida tipo LinkedIn</strong><span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:#C6F24E;color:#2F3A0E">RECOMENDADA</span></div>
+      <div style="height:150px;border-radius:16px;background:#F3F2FF;display:grid;grid-template-columns:1fr 1.5fr;gap:8px;padding:12px">
+        <div style="display:flex;flex-direction:column;gap:5px">
+          <div style="background:#FFFFFF;border-radius:8px;padding:6px;display:flex;gap:6px;align-items:center;outline:2px solid #4B3BFF"><span style="width:18px;height:18px;border-radius:5px;background:#17153A"></span><span style="flex:1;height:5px;border-radius:3px;background:#17153A"></span><span style="width:18px;height:18px;border-radius:50%;border:3px solid #C6F24E"></span></div>
+          <div style="background:#FFFFFF;border-radius:8px;padding:6px;display:flex;gap:6px;align-items:center"><span style="width:18px;height:18px;border-radius:5px;background:#928BC0"></span><span style="flex:1;height:5px;border-radius:3px;background:#55527A"></span><span style="width:18px;height:18px;border-radius:50%;border:3px solid #4B3BFF"></span></div>
+          <div style="background:#FFFFFF;border-radius:8px;padding:6px;display:flex;gap:6px;align-items:center"><span style="width:18px;height:18px;border-radius:5px;background:#928BC0"></span><span style="flex:1;height:5px;border-radius:3px;background:#55527A"></span><span style="width:18px;height:18px;border-radius:50%;border:3px solid #FF6B4A"></span></div>
+        </div>
+        <div style="background:#FFFFFF;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:5px">
+          <span style="height:7px;width:70%;border-radius:3px;background:#17153A"></span>
+          <div style="height:30px;border-radius:8px;background:#C6F24E;margin:3px 0"></div>
+          <span style="height:5px;border-radius:3px;background:#EEEDF8"></span><span style="height:5px;width:85%;border-radius:3px;background:#EEEDF8"></span>
+          <span style="margin-top:auto;height:14px;width:45%;border-radius:999px;background:#4B3BFF"></span>
+        </div>
+      </div>
+      <span style="font-size:14px;line-height:1.55;color:#55527A">Lista a la izquierda con logo, puesto, empresa, anillo de match y una línea “Te falta: Docker”. Detalle a la derecha sin cambiar de página, con estructura de aviso: cabecera de empresa, “Cómo calzas” arriba, descripción, requisitos con cita y estado, beneficios. Barra de acción fija con CTA que cambia según el match.</span>
+      <span style="font-size:13px;line-height:1.5"><strong>A favor:</strong> máxima familiaridad, menos clics para comparar. <strong>En contra:</strong> en pantallas angostas debe degradar a lista → detalle.</span>
+    </article>
+    <article id="u3b" style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;background:#17153A;color:#FFFFFF">3B</span><strong style="font-size:17px">Agrupadas por cercanía</strong></div>
+      <div style="height:150px;border-radius:16px;background:#F3F2FF;display:flex;flex-direction:column;gap:6px;padding:12px">
+        <span style="height:6px;width:30%;border-radius:3px;background:#2F3A0E"></span>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><span style="height:26px;border-radius:8px;background:#C6F24E"></span><span style="height:26px;border-radius:8px;background:#C6F24E"></span></div>
+        <span style="height:6px;width:38%;border-radius:3px;background:#4B3BFF;margin-top:4px"></span>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px"><span style="height:26px;border-radius:8px;background:#FFFFFF"></span><span style="height:26px;border-radius:8px;background:#FFFFFF"></span><span style="height:26px;border-radius:8px;background:#FFFFFF"></span></div>
+        <span style="height:6px;width:34%;border-radius:3px;background:#55527A;margin-top:4px"></span>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px"><span style="height:20px;border-radius:8px;background:#FFFFFF;opacity:.6"></span><span style="height:20px;border-radius:8px;background:#FFFFFF;opacity:.6"></span><span style="height:20px;border-radius:8px;background:#FFFFFF;opacity:.6"></span></div>
+      </div>
+      <span style="font-size:14px;line-height:1.55;color:#55527A">Tres carriles: “Postula hoy” (100%), “A una skill” y “A dos o más”. Cada carril termina con un puente: “Aprende Docker y pasan 3 ofertas a Postula hoy → Ver ruta”.</span>
+      <span style="font-size:13px;line-height:1.5"><strong>Evidencia:</strong> gradiente de meta; agrupar reduce la decisión (Ley de Hick). <strong>En contra:</strong> menos parecido a un portal; el detalle sigue siendo otra página.</span>
+    </article>
+    <article id="u3c" style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;background:#17153A;color:#FFFFFF">3C</span><strong style="font-size:17px">Cabecera de mercado + feed</strong></div>
+      <div style="height:150px;border-radius:16px;background:#F3F2FF;display:flex;flex-direction:column;gap:8px;padding:12px">
+        <div style="background:#17153A;border-radius:10px;padding:10px;display:flex;gap:10px;align-items:center"><span style="width:34px;height:34px;border-radius:50%;border:5px solid #C6F24E"></span><div style="flex:1;display:flex;flex-direction:column;gap:5px"><span style="height:6px;width:70%;border-radius:3px;background:#FFFFFF"></span><span style="height:5px;width:50%;border-radius:3px;background:#8A80FF"></span></div></div>
+        <span style="height:28px;border-radius:8px;background:#FFFFFF"></span><span style="height:28px;border-radius:8px;background:#FFFFFF"></span>
+      </div>
+      <span style="font-size:14px;line-height:1.55;color:#55527A">Arriba, una tarjeta noche: “Calzas con 181 de 581 ofertas de Backend Jr en Lima. Con Docker llegarías a 240”. Debajo, el feed de tarjetas enriquecidas.</span>
+      <span style="font-size:13px;line-height:1.5"><strong>A favor:</strong> convierte la nota actual en motivación. <strong>En contra:</strong> no resuelve por sí sola el “se siente como LinkedIn”; combina bien con 3A.</span>
+    </article>
+  </div>
+</section>
+
+<section id="u4" data-screen-label="05 Caso 4 Ruta" style="display:flex;flex-direction:column;gap:28px">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <span style="font-size:12px;font-weight:700;letter-spacing:.06em;color:#4B3BFF">CASO DE USO 4 · RUTA DE APRENDIZAJE</span>
+    <h2 style="font-family:'Bricolage Grotesque',sans-serif;font-size:32px;font-weight:700;letter-spacing:-.01em;margin:0;text-wrap:balance">Un mapa que muestra el siguiente paso y lo que hay más allá</h2>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <strong style="font-size:13px;letter-spacing:.05em;color:#55527A">HALLAZGOS</strong>
+      <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.55">
+        <li>Es una lista vertical de tarjetas: todos los pasos se ven igual de importantes y no hay un “estás aquí”.</li>
+        <li>Muestra solo la brecha al rol elegido; no hay forma de ver roles vecinos (“con lo que ya sabes estás a 2 skills de QA Automation”).</li>
+        <li>Los recursos están siempre abiertos: mucha lectura antes de decidir el paso (divulgación progresiva).</li>
+        <li>Íconos emoji (🎓 📘 🔨) fuera del sistema visual de la marca.</li>
+      </ul>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <strong style="font-size:13px;letter-spacing:.05em;color:#55527A">ESTADOS QUE FALTAN</strong>
+      <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.55">
+        <li>“En progreso” entre pendiente y aprendida.</li>
+        <li>Ruta completa (100%): celebración y siguiente rol.</li>
+        <li>Recurso con enlace roto o de pago cuando está activo “Solo gratis”.</li>
+        <li>Cambiar de rol objetivo desde la ruta.</li>
+      </ul>
+    </div>
+  </div>
+  <div style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:20px;padding:20px 22px;font-size:14.5px;line-height:1.6;color:#55527A">
+    <strong style="color:#17153A">Lo que dice la evidencia.</strong> Duolingo reemplazó en 2022 su árbol de habilidades por un camino lineal; su CEO lo explicó como reducir la confusión y mejorar los resultados de aprendizaje, y la empresa reporta mejores resultados en lectura y escucha con el camino. El costo documentado fue la pérdida de sensación de elección en usuarios avanzados. roadmap.sh, tu referencia, resuelve lo opuesto: una vista de todo el territorio con roadmaps relacionados. La propuesta combina ambas: un camino claro hacia el rol elegido y ramas visibles hacia roles vecinos.
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px">
+    <article id="u4a" style="background:#FFFFFF;border:2px solid #4B3BFF;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;background:#4B3BFF;color:#FFFFFF">4A</span><strong style="font-size:17px">Roadmap con tronco y ramas</strong><span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:#C6F24E;color:#2F3A0E">RECOMENDADA</span></div>
+      <div style="height:150px;border-radius:16px;background:#F3F2FF;padding:12px;display:grid;grid-template-columns:1fr 1.2fr 1fr;align-items:center;gap:6px">
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end"><span style="height:18px;width:80%;border-radius:6px;background:#FFFFFF;border:1px dashed #928BC0"></span><span style="height:18px;width:70%;border-radius:6px;background:#FFFFFF;border:1px dashed #928BC0"></span></div>
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:center;border-left:0">
+          <span style="height:20px;width:90%;border-radius:6px;background:#C6F24E"></span>
+          <span style="height:20px;width:90%;border-radius:6px;background:#C6F24E"></span>
+          <span style="height:22px;width:96%;border-radius:6px;background:#4B3BFF;box-shadow:0 0 0 4px rgba(75,59,255,.2)"></span>
+          <span style="height:20px;width:90%;border-radius:6px;background:#FFFFFF;border:1px solid #928BC0"></span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px"><span style="height:18px;width:80%;border-radius:6px;background:#17153A"></span><span style="height:18px;width:70%;border-radius:6px;background:#FFFFFF;border:1px dashed #928BC0"></span></div>
+      </div>
+      <span style="font-size:14px;line-height:1.55;color:#55527A">Tronco vertical con los nodos del rol (lima = lo tienes, índigo con halo = siguiente, contorno = pendiente). Cada nodo muestra “+N ofertas”. A los lados, ramas punteadas hacia roles vecinos con “a 2 skills”. Clic en un nodo abre un panel lateral con por qué importa, recursos y “Lo estoy aprendiendo / Ya lo sé”.</span>
+      <span style="font-size:13px;line-height:1.5"><strong>Referentes:</strong> roadmap.sh, árboles de talento en juegos. <strong>En contra:</strong> el más complejo de construir y de hacer responsive.</span>
+    </article>
+    <article id="u4b" style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;background:#17153A;color:#FFFFFF">4B</span><strong style="font-size:17px">Camino tipo Duolingo</strong></div>
+      <div style="height:150px;border-radius:16px;background:#F3F2FF;padding:12px;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center">
+        <span style="width:30px;height:30px;border-radius:50%;background:#C6F24E;margin-left:-40px"></span>
+        <span style="width:30px;height:30px;border-radius:50%;background:#C6F24E;margin-left:20px"></span>
+        <span style="width:36px;height:36px;border-radius:50%;background:#4B3BFF;box-shadow:0 0 0 5px rgba(75,59,255,.2);margin-left:50px"></span>
+        <span style="width:30px;height:30px;border-radius:50%;background:#FFFFFF;border:2px solid #928BC0;margin-left:10px"></span>
+      </div>
+      <span style="font-size:14px;line-height:1.55;color:#55527A">Nodos circulares en zigzag, uno solo activo, con hitos que muestran el % alcanzado (“Aquí llegas a 78%”). Al final del camino, una puerta a “Otros roles con tu perfil”.</span>
+      <span style="font-size:13px;line-height:1.5"><strong>A favor:</strong> cero duda sobre qué hacer ahora. <strong>En contra:</strong> lo de “ver más allá del puesto” queda al final, poco visible.</span>
+    </article>
+    <article id="u4c" style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;background:#17153A;color:#FFFFFF">4C</span><strong style="font-size:17px">Mapa de roles por skills compartidas</strong></div>
+      <div style="height:150px;border-radius:16px;background:#F3F2FF;padding:12px;position:relative">
+        <span style="position:absolute;left:44%;top:42%;width:44px;height:44px;border-radius:50%;background:#4B3BFF"></span>
+        <span style="position:absolute;left:14%;top:16%;width:30px;height:30px;border-radius:50%;background:#C6F24E"></span>
+        <span style="position:absolute;left:72%;top:14%;width:26px;height:26px;border-radius:50%;background:#FFFFFF;border:2px solid #928BC0"></span>
+        <span style="position:absolute;left:20%;top:66%;width:24px;height:24px;border-radius:50%;background:#FFFFFF;border:2px solid #928BC0"></span>
+        <span style="position:absolute;left:74%;top:62%;width:32px;height:32px;border-radius:50%;background:#C6F24E"></span>
+      </div>
+      <span style="font-size:14px;line-height:1.55;color:#55527A">Vista de exploración: tu perfil al centro y los roles alrededor, más cerca cuanto más skills compartes. Se combina con la ruta lineal del rol elegido.</span>
+      <span style="font-size:13px;line-height:1.5"><strong>A favor:</strong> el mejor para descubrir carreras. <strong>En contra:</strong> abstracto; requiere datos de afinidad entre los 35 roles del catálogo.</span>
+    </article>
+  </div>
+</section>
+
+<section id="u5" data-screen-label="06 Caso 5 CV" style="display:flex;flex-direction:column;gap:28px">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <span style="font-size:12px;font-weight:700;letter-spacing:.06em;color:#4B3BFF">CASO DE USO 5 · ADAPTAR MI CV</span>
+    <h2 style="font-family:'Bricolage Grotesque',sans-serif;font-size:32px;font-weight:700;letter-spacing:-.01em;margin:0;text-wrap:balance">Lo bueno se queda; se arregla la confianza y se mide el resultado</h2>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <strong style="font-size:13px;letter-spacing:.05em;color:#55527A">HALLAZGOS</strong>
+      <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.55">
+        <li>Auto-confirmación de experiencia en “Aplicar todas” y al aplicar una mejora (ver resumen).</li>
+        <li>Nombre y correo no coinciden en la hoja.</li>
+        <li>La leyenda (“líneas en lila… las verdes…”) es un párrafo de instrucciones: la interfaz debería explicarse sola.</li>
+        <li>La tarjeta de mejora se abre dentro del documento y lo empuja hacia abajo; se pierde la referencia de lo que cambió (sin vista antes/después).</li>
+        <li>No hay una medida del efecto: el usuario aplica 7 mejoras y no ve su match subir.</li>
+        <li>El selector de rol repite el del diagnóstico sin decir cuál es el actual.</li>
+      </ul>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <strong style="font-size:13px;letter-spacing:.05em;color:#55527A">ESTADOS QUE FALTAN</strong>
+      <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:14.5px;line-height:1.55">
+        <li>Mejora pendiente de confirmación, separada visualmente de “lista para aplicar”.</li>
+        <li>Mejora rechazada (“No aplica a mí”) con motivo.</li>
+        <li>Cambios sin guardar al salir o cambiar de rol.</li>
+        <li>Versiones del CV por oferta (“CV para Banco del Altiplano”).</li>
+      </ul>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px">
+    <article id="u5a" style="background:#FFFFFF;border:2px solid #4B3BFF;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;background:#4B3BFF;color:#FFFFFF">5A</span><strong style="font-size:17px">Documento + panel de sugerencias</strong><span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:#C6F24E;color:#2F3A0E">RECOMENDADA</span></div>
+      <div style="height:150px;border-radius:16px;background:#F3F2FF;display:grid;grid-template-columns:1.5fr 1fr;gap:8px;padding:12px">
+        <div style="background:#FFFFFF;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:5px">
+          <span style="height:7px;width:40%;border-radius:3px;background:#17153A;align-self:center"></span>
+          <span style="height:5px;border-radius:3px;background:#EEEDF8"></span>
+          <span style="height:14px;border-radius:4px;background:#F3E8FF;outline:2px solid #4B3BFF"></span>
+          <span style="height:5px;border-radius:3px;background:#EEEDF8"></span>
+          <span style="height:10px;width:80%;border-radius:4px;background:#E6F7DD"></span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="background:#17153A;border-radius:8px;padding:6px;display:flex;gap:6px;align-items:center"><span style="height:6px;width:30%;border-radius:3px;background:#8A80FF"></span><span style="height:6px;width:30%;border-radius:3px;background:#C6F24E"></span></div>
+          <div style="background:#FFFFFF;border-radius:8px;height:40px;outline:2px solid #4B3BFF"></div>
+          <div style="background:#FFFFFF;border-radius:8px;height:22px"></div>
+          <div style="background:#FFE6DF;border-radius:8px;height:22px"></div>
+        </div>
+      </div>
+      <span style="font-size:14px;line-height:1.55;color:#55527A">El CV queda fijo a la izquierda; a la derecha, una cola de sugerencias agrupadas: “Listas para aplicar” y “Necesitan tu confirmación” (coral). Cada tarjeta muestra antes/después y la evidencia de mercado. Arriba, un medidor “Tu CV coincide con 62% → 81% de las palabras de los avisos”.</span>
+      <span style="font-size:13px;line-height:1.5"><strong>Referentes:</strong> Grammarly (panel lateral con aceptar/descartar) y Jobscan (match rate antes y después). <strong>En contra:</strong> en pantallas angostas el panel pasa a hoja inferior.</span>
+    </article>
+    <article id="u5b" style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;background:#17153A;color:#FFFFFF">5B</span><strong style="font-size:17px">Mantener lo actual con correcciones</strong></div>
+      <div style="height:150px;border-radius:16px;background:#F3F2FF;padding:12px;display:flex;align-items:center;justify-content:center">
+        <div style="width:70%;background:#FFFFFF;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px">
+          <span style="height:5px;border-radius:3px;background:#EEEDF8"></span>
+          <span style="height:12px;border-radius:4px;background:#F3E8FF"></span>
+          <div style="border:1px solid #4B3BFF;border-radius:8px;height:44px"></div>
+        </div>
+      </div>
+      <span style="font-size:14px;line-height:1.55;color:#55527A">Misma interacción in-situ. Se corrige la auto-confirmación, el encabezado, se reemplaza la leyenda por una mini-leyenda con dos puntos de color y se agrega un contador de match que sube al aplicar.</span>
+      <span style="font-size:13px;line-height:1.5"><strong>A favor:</strong> el PO ya lo valora; el menor esfuerzo. <strong>En contra:</strong> el documento sigue saltando al abrir tarjetas.</span>
+    </article>
+  </div>
+</section>
+
+<section id="writing" data-screen-label="07 UX Writing" style="display:flex;flex-direction:column;gap:20px">
+  <h2 style="font-family:'Bricolage Grotesque',sans-serif;font-size:32px;font-weight:700;letter-spacing:-.01em;margin:0">UX Writing: antes y después</h2>
+  <p style="margin:0;font-size:15px;line-height:1.55;color:#55527A;max-width:760px">Criterio: verbos de acción en botones, la ganancia antes que la regla, y la honestidad en el detalle, no en el titular.</p>
+  <div style="background:#FFFFFF;border:1px solid #EEEDF8;border-radius:20px;overflow:hidden">
+    <div style="display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);gap:16px;padding:12px 20px;background:#F3F2FF;font-size:12px;font-weight:700;letter-spacing:.05em;color:#55527A"><span>DÓNDE</span><span>HOY</span><span>PROPUESTA</span></div>
+    <div style="display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);gap:16px;padding:14px 20px;border-top:1px solid #EEEDF8;font-size:14px;line-height:1.5"><span style="color:#55527A">Diagnóstico · zona de carga</span><span>Arrastra tu CV o haz clic para elegirlo</span><span><strong>Suelta tu CV aquí</strong> o elígelo de tu equipo · PDF, hasta 5 MB</span></div>
+    <div style="display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);gap:16px;padding:14px 20px;border-top:1px solid #EEEDF8;font-size:14px;line-height:1.5"><span style="color:#55527A">Diagnóstico · chips</span><span>Esto es lo que detecté. Quita o agrega lo que haga falta:</span><span><strong>Encontré 9 skills en tu CV.</strong> Toca una para ver dónde la vi.</span></div>
+    <div style="display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);gap:16px;padding:14px 20px;border-top:1px solid #EEEDF8;font-size:14px;line-height:1.5"><span style="color:#55527A">Diagnóstico · botón deshabilitado</span><span>Continuar →</span><span><strong>Sube tu CV para continuar</strong> → al cargar: <strong>Ver mis ofertas</strong></span></div>
+    <div style="display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);gap:16px;padding:14px 20px;border-top:1px solid #EEEDF8;font-size:14px;line-height:1.5"><span style="color:#55527A">Ofertas · titular</span><span>No leas 30 avisos. Empieza por los que te faltan menos.</span><span><strong>2 ofertas para postular hoy</strong> y 6 a una skill de distancia</span></div>
+    <div style="display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);gap:16px;padding:14px 20px;border-top:1px solid #EEEDF8;font-size:14px;line-height:1.5"><span style="color:#55527A">Ofertas · tarjeta</span><span>deseables 1/2 · Ver detalle</span><span><strong>Te falta APIs REST</strong> (deseable) · <strong>Ver oferta</strong></span></div>
+    <div style="display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);gap:16px;padding:14px 20px;border-top:1px solid #EEEDF8;font-size:14px;line-height:1.5"><span style="color:#55527A">Detalle · CTA con 100%</span><span>Adaptar mi CV a esta oferta (primario)</span><span><strong>Postular en Computrabajo</strong> (primario) · Ajustar mi CV antes (secundario)</span></div>
+    <div style="display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);gap:16px;padding:14px 20px;border-top:1px solid #EEEDF8;font-size:14px;line-height:1.5"><span style="color:#55527A">Detalle · CTA con brecha</span><span>Cubrir APIs REST: ver ruta</span><span><strong>Aprender APIs REST</strong> · 12 h · desbloquea 40 ofertas</span></div>
+    <div style="display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);gap:16px;padding:14px 20px;border-top:1px solid #EEEDF8;font-size:14px;line-height:1.5"><span style="color:#55527A">Ruta · marcar</span><span>Ya lo aprendí</span><span><strong>Ya lo sé</strong> / <strong>Lo estoy aprendiendo</strong></span></div>
+    <div style="display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);gap:16px;padding:14px 20px;border-top:1px solid #EEEDF8;font-size:14px;line-height:1.5"><span style="color:#55527A">CV · aplicar en bloque</span><span>Aplicar todas</span><span><strong>Aplicar las 6 listas</strong> · 1 espera tu confirmación</span></div>
+    <div style="display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);gap:16px;padding:14px 20px;border-top:1px solid #EEEDF8;font-size:14px;line-height:1.5"><span style="color:#55527A">CV · deshacer</span><span>✓ Aplicado (Deshacer)</span><span>Aplicado · <strong>Deshacer</strong> (enlace separado)</span></div>
+  </div>
+</section>
+
+<section id="decision" data-screen-label="08 Decisiones" style="background:#17153A;border-radius:28px;padding:32px;display:flex;flex-direction:column;gap:16px;color:#D6D3F5">
+  <span style="font-size:12px;font-weight:700;letter-spacing:.06em;color:#C6F24E">PRÓXIMO PASO</span>
+  <h2 style="font-family:'Bricolage Grotesque',sans-serif;font-size:30px;font-weight:700;margin:0;color:#FFFFFF;text-wrap:balance">Mi propuesta: 1B + 2A + 3A (con la cabecera de 3C) + 4A + 5A</h2>
+  <p style="margin:0;font-size:15px;line-height:1.6;max-width:780px">Juntas forman un solo hilo: la bienvenida lleva al CV, el CV produce el match, el match ordena las ofertas, cada oferta empuja a la ruta o al CV, y la checklist mide el avance. Antes de construir, confirma en el formulario qué alternativa eliges en cada caso.</p>
+</section>
+
+<section id="fuentes" data-screen-label="09 Fuentes" style="display:flex;flex-direction:column;gap:12px">
+  <h2 style="font-family:'Bricolage Grotesque',sans-serif;font-size:24px;font-weight:700;margin:0">Fuentes</h2>
+  <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.55;color:#55527A">
+    <li>Buell, R. y Norton, M. (2011). The Labor Illusion. <em>Management Science</em> 57(9). <a href="https://pubsonline.informs.org/doi/10.1287/mnsc.1110.1376">informs.org</a></li>
+    <li>Nielsen Norman Group. Onboarding Tutorials vs. Contextual Help. <a href="https://www.nngroup.com/articles/onboarding-tutorials/">nngroup.com</a> · Mobile Tutorials: Wasted Effort or Efficiency Boost? <a href="https://www.nngroup.com/articles/mobile-tutorials/">nngroup.com</a></li>
+    <li>Kivetz, Urminsky y Zheng (2006). The Goal-Gradient Hypothesis Resurrected. <em>Journal of Marketing Research</em> 43(1). <a href="https://business.columbia.edu/faculty/research/goal-gradient-hypothesis-resurrected-purchase-acceleration-illusionary-goal">columbia.edu</a></li>
+    <li>Nunes y Drèze (2006). The Endowed Progress Effect. <em>Journal of Consumer Research</em>.</li>
+    <li>LinkedIn (2018). Introducing How You Match on LinkedIn Jobs. <a href="https://www.linkedin.com/blog/member/career/introducing-how-you-match-on-linkedin-jobs">linkedin.com</a></li>
+    <li>Duolingo (2022). New home screen design. <a href="https://blog.duolingo.com/new-duolingo-home-screen-design">blog.duolingo.com</a> · Entrevista a Luis von Ahn, <a href="https://www.nbcnews.com/tech/tech-news/duolingos-update-redesign-luis-von-ahn-interview-rcna44655">NBC News</a></li>
+    <li>Nielsen, J. 10 heurísticas de usabilidad · Ley de Jakob · Ley de Fitts · Ley de Hick.</li>
+  </ul>
+</section>
+
+</div>
+</x-dc>
+</body>
+</html>
