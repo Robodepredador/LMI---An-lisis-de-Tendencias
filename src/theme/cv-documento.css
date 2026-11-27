@@ -296,6 +296,7 @@
   .app-sidebar,
   .app-header,
   .panel > .cabecera,
+  .panel > .diag-cabecera,
   .cv-controles-barra,
   .cv-panel-sugerencias,
   .cv-tarjeta-mejora,
@@ -307,11 +308,18 @@
 
   body,
   .panel,
-  .cv-contenedor {
+  .panel--cv,
+  .cv-contenedor,
+  .cv-cuerpo,
+  .cv-split,
+  .cv-split__hoja {
     background: #ffffff !important;
     padding: 0 !important;
     margin: 0 !important;
     box-shadow: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    display: block !important;
   }
 
   .cv-hoja {

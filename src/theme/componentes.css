@@ -2020,3 +2020,69 @@
   }
 }
 
+/* ── Adaptar mi CV · cabecera y medidor fijos, hoja y sugerencias con scroll independiente ── */
+.panel--cv {
+  overflow: hidden;
+  padding-top: clamp(16px, 2.2vw, 24px);
+  padding-bottom: 16px;
+  gap: 14px;
+}
+.cv-cuerpo {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cv-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
+  gap: 24px;
+  align-items: stretch;
+}
+.cv-split__hoja {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 6px 24px 2px;
+}
+.cv-split__panel {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+.cv-panel-lista {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-right: 6px;
+  padding-bottom: 24px;
+}
+@media (max-width: 960px) {
+  .panel--cv {
+    overflow-y: auto;
+    padding-bottom: 64px;
+  }
+  .cv-cuerpo,
+  .cv-split {
+    flex: none;
+  }
+  .cv-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cv-split__hoja,
+  .cv-split__panel,
+  .cv-panel-lista {
+    overflow: visible;
+    padding: 0;
+  }
+}
+

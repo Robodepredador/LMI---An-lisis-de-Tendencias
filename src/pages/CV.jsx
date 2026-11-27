@@ -423,11 +423,11 @@ export default function CV() {
   };
 
   const contenido = (
-    <div className="pila" style={{ gap: 20 }}>
+    <div className="cv-cuerpo">
       {/* ── Barra superior: vista · oferta contextual · copiar/descargar ── */}
       <div
         className="cv-controles-barra"
-        style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}
+        style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexShrink: 0 }}
       >
         <div className="cv-selector-vistas">
           <button
@@ -500,19 +500,19 @@ export default function CV() {
         </div>
       </div>
 
-      {/* ── Documento + panel lateral ── */}
-      <div className="fila" style={{ gap: 24, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+      {/* ── Documento + panel lateral con scroll independiente ── */}
+      <div className="cv-split">
         {/* Hoja de CV A4 */}
-        <div
-          className="cv-hoja"
-          style={{
-            flex: '1.45 1 440px',
-            minWidth: 0,
-            padding: 'clamp(24px, 5vw, 56px)',
-            borderRadius: 24,
-            boxShadow: 'var(--sombra-panel)',
-          }}
-        >
+        <div className="cv-split__hoja">
+          <div
+            className="cv-hoja"
+            style={{
+              minWidth: 0,
+              padding: 'clamp(24px, 4vw, 48px)',
+              borderRadius: 24,
+              boxShadow: 'var(--sombra-panel)',
+            }}
+          >
           {/* El documento es el CV parseado, no la identidad de la sesión: mezclarlos
               ponía el nombre de la sesión sobre el contacto de Frank (B2 del handoff).
               Mientras no haya parseo real de PDF, el CV de la demo es siempre el de Frank. */}
@@ -665,28 +665,21 @@ export default function CV() {
               <li>Idiomas: Español (Nativo), Inglés (Intermedio B1 – en formación activa).</li>
             </ul>
           </div>
+          </div>
         </div>
 
-        {/* ── Panel lateral de sugerencias ── */}
-        <aside
-          className="cv-panel-sugerencias pila"
-          style={{
-            flex: '1 1 300px',
-            minWidth: 0,
-            gap: 18,
-            position: esPro ? 'sticky' : 'static',
-            top: 96,
-          }}
-        >
-          {/* 1. Medidor noche */}
+        {/* ── Panel lateral de sugerencias (medidor fijo + lista scrolleable) ── */}
+        <aside className="cv-panel-sugerencias cv-split__panel">
+          {/* 1. Medidor noche (fijo arriba) */}
           <div
             className="pila"
             style={{
+              flexShrink: 0,
               gap: 10,
               background: 'var(--bg-noche)',
               color: 'var(--sobre-noche)',
               borderRadius: 20,
-              padding: 20,
+              padding: 18,
             }}
           >
             <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.06em', color: 'var(--sobre-noche)' }}>
@@ -743,7 +736,8 @@ export default function CV() {
             </div>
           </div>
 
-          {/* 2. Listas para aplicar */}
+          <div className="cv-panel-lista">
+            {/* 2. Listas para aplicar */}
           <div className="pila" style={{ gap: 10 }}>
             <div className="fila" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
               <strong style={{ fontSize: 14.5, fontWeight: 700 }}>
@@ -836,6 +830,7 @@ export default function CV() {
               {descartadasLista.length === 1 ? 'descartada' : 'descartadas'}
             </button>
           )}
+          </div>
         </aside>
       </div>
 
@@ -851,10 +846,10 @@ export default function CV() {
       : 'piensa';
 
   return (
-    <div className="panel">
-      <div className="diag-cabecera animate-fade-up">
+    <div className={esPro ? 'panel panel--cv' : 'panel'}>
+      <div className="diag-cabecera animate-fade-up" style={{ flexShrink: 0 }}>
         <div className="diag-cabecera__lumi">
-          <Lumi pose={poseLumi} alto={68} />
+          <Lumi pose={poseLumi} alto={56} />
         </div>
         <div className="diag-cabecera__texto">
           <div className="fila" style={{ gap: 8, alignItems: 'center' }}>
@@ -863,10 +858,10 @@ export default function CV() {
             </span>
             <span className="insignia">{nombreRol(rol)}</span>
           </div>
-          <h1 className="display display--pag" style={{ margin: 0 }}>
+          <h1 className="display display--pag" style={{ margin: 0, fontSize: 'clamp(22px, 2.4vw, 30px)' }}>
             Editor de CV para {nombreRol(rol)}
           </h1>
-          <p style={{ fontSize: 14.5, color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
+          <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.45, margin: 0 }}>
             Revisa las sugerencias por sección y aplica solo las que correspondan a tu experiencia real.
           </p>
         </div>
