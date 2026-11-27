@@ -1905,3 +1905,37 @@
   }
 }
 
+/* ── Roadmap de Ruta (grid de 5 columnas: rama | conector | tronco | conector | nivel) ── */
+.ruta-grid {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) 28px minmax(210px, 320px) 28px minmax(150px, 1fr);
+  align-items: center;
+  row-gap: 0;
+}
+.ruta-grid__centro { grid-column: 3; }
+.ruta-grid__izq    { grid-column: 1; }
+.ruta-grid__con-i  { grid-column: 2; }
+.ruta-grid__con-d  { grid-column: 4; }
+.ruta-grid__der    { grid-column: 5; }
+.ruta-grid__tallo  {
+  grid-column: 3;
+  display: flex;
+  justify-content: center;
+}
+@media (max-width: 780px) {
+  .ruta-grid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 10px;
+  }
+  .ruta-grid__centro,
+  .ruta-grid__izq,
+  .ruta-grid__der,
+  .ruta-grid__tallo {
+    grid-column: 1;
+  }
+  .ruta-grid__con-i,
+  .ruta-grid__con-d {
+    display: none;
+  }
+}
+

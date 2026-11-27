@@ -38,6 +38,20 @@ export const ROLES_MOTOR = [
   'analista-datos-jr',
 ];
 
+// Contenido editorial: el catálogo solo cubre los cuatro roles junior, así que
+// esta tarjeta NO sale del motor y no declara número de ofertas activas. Es
+// orientación, no un dato de mercado. Si algún día entra semi-senior al
+// catálogo, esto se borra y se deriva como las demás ramas.
+export const SIGUIENTE_NIVEL = {
+  'desarrollador-backend-jr': {
+    nombre: 'Backend Semi-Senior',
+    distancia: 'Con 1–2 años de experiencia',
+    sueldo: 'S/ 5,500 – 7,000',
+    falta: ['Microservicios', 'Testing con JUnit', 'CI/CD', 'Mensajería (colas)'],
+    texto: 'El siguiente nivel después de 1 a 2 años como junior. Lo que cambia: diseñar servicios completos, probarlos y desplegarlos solos.',
+  },
+};
+
 // Cusco existe en el catálogo pero no declara mediana salarial, y el reporte
 // muestra sueldo típico (§7.15). Las cuatro del handoff son las que tienen
 // con qué responder.

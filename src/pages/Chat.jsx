@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useMemo } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useApp, CICLOS } from '../store.js';
 import { consultar, cursosDe, rol, salarioDe, MIN_MUESTRA } from '../lib/consultar.js';
 import { CompareTable, CourseCards } from '../viz/graficos.jsx';
@@ -322,7 +322,18 @@ export default function Chat() {
   const resetearIntentos = useApp((s) => s.resetearIntentos);
   const limpiarAvisoPago = useApp((s) => s.limpiarAvisoPago);
 
-  const [texto, setTexto] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  // Precarga la pregunta desde ?q= (ej. "Preguntar a Lumi por este rol" desde Ruta)
+  // sin autoenviarla para no gastar consultas del plan gratis.
+  const [texto, setTexto] = useState(() => searchParams.get('q') || '');
+
+  useEffect(() => {
+    if (searchParams.has('q')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('q');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
   const [cargando, setCargando] = useState(false);
   const [preguntaActiva, setPreguntaActiva] = useState('');
   const [pasoCarga, setPasoCarga] = useState(0);

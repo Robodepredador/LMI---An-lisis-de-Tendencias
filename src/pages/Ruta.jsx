@@ -1,218 +1,1120 @@
-// Ruta de aprendizaje. Las skills que te faltan, ordenadas por cuántas
-// ofertas desbloquea cada una, con lo gratis primero y las horas que cuesta.
+// Ruta de aprendizaje · roadmap con tronco dinámico del motor (`rutaDe`),
+// ramas derivadas de `calc` + `candidatos`, y drawer lateral accesible.
+// IMPORTANTE (§1 de 06-ruta.md): el tronco nunca se hardcodea; `EXCLUYENTES`
+// filtra Node.js cuando el estudiante ya sabe Java, así que con el CV de Frank
+// el tronco tiene 2 pasos reales (Docker y Cloud), no 3.
 
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { PORQUE } from '../data/mercado.js';
-import { enlaceDe, rutaDe } from '../lib/mercado.js';
-import { BloqueoPro, Cabecera, SinDiagnostico } from '../components/mercado.jsx';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  PERFILES, PORQUE, ROLES_MOTOR, SIGUIENTE_NIVEL, nombreRol,
+} from '../data/mercado.js';
+import { SKILLS_DETECTADAS } from '../data/cv_frank.js';
+import {
+  calc, candidatos, enlaceDe, ofertasDe, ordenarOfertas, recursosDe, rutaDe, soles, totalDe,
+} from '../lib/mercado.js';
+import { BloqueoPro, SinDiagnostico } from '../components/mercado.jsx';
 import { useMotor } from '../lib/motor.js';
 import { useApp } from '../store.js';
 
-const ICONO = { Curso: '🎓', Video: '▶', Libro: '📘', Proyecto: '🔨' };
+function Tallo() {
+  return (
+    <div className="ruta-grid__tallo" aria-hidden="true">
+      <div style={{ width: 2, height: 28, background: 'var(--accent)' }} />
+    </div>
+  );
+}
 
-function Recurso({ r }) {
+function ConectorHorizontal({ lado }) {
+  return (
+    <div
+      className={lado === 'izq' ? 'ruta-grid__con-i' : 'ruta-grid__con-d'}
+      aria-hidden="true"
+      style={{ borderTop: '2px dashed var(--borde-campo)', width: '100%' }}
+    />
+  );
+}
+
+function NodoRama({ rama, onAbrir }) {
+  const distancia = rama.falta.length === 0
+    ? 'Ya calzas con este rol'
+    : `A ${rama.falta.length} ${rama.falta.length === 1 ? 'skill' : 'skills'}: ${rama.falta.join(', ')}`;
+
+  return (
+    <button
+      type="button"
+      onClick={(e) => onAbrir({ tipo: 'rama', id: rama.id }, e.currentTarget)}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 6,
+        width: '100%',
+        textAlign: 'left',
+        padding: '14px 16px',
+        borderRadius: 16,
+        background: 'var(--bg-surface)',
+        border: '1.5px dashed var(--borde-campo)',
+        color: 'var(--text-primary)',
+        cursor: 'pointer',
+        transition: 'transform var(--duration) var(--ease-out), border-color var(--duration) var(--ease-out)',
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.transform = 'translateY(-2px)';
+        e.currentTarget.style.borderColor = 'var(--accent)';
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.transform = 'none';
+        e.currentTarget.style.borderColor = 'var(--borde-campo)';
+      }}
+    >
+      <strong style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.25 }}>{rama.nombre}</strong>
+      <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--accent)', lineHeight: 1.35 }}>
+        {distancia}
+      </span>
+      <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+        {rama.ofertas.toLocaleString('es-PE')} ofertas activas
+      </span>
+    </button>
+  );
+}
+
+function NodoTronco({ paso, estado, onAbrir }) {
+  const esHecha = estado === 'hecha';
+  const esSiguiente = estado === 'siguiente';
+  const esAprendiendo = estado === 'aprendiendo';
+
+  const bg = esHecha
+    ? 'var(--resalte)'
+    : esSiguiente
+      ? 'var(--accent)'
+      : 'var(--bg-surface)';
+  const fg = esHecha
+    ? 'var(--resalte-fg)'
+    : esSiguiente
+      ? 'var(--accent-fg)'
+      : 'var(--text-primary)';
+  const subFg = esHecha
+    ? 'var(--resalte-fg)'
+    : esSiguiente
+      ? 'var(--sobre-accent-tenue)'
+      : 'var(--text-secondary)';
+  const borde = esHecha
+    ? '1px solid transparent'
+    : esSiguiente
+      ? '1px solid transparent'
+      : esAprendiendo
+        ? '2px solid var(--accent)'
+        : '1px solid var(--borde-campo)';
+  const sombra = esSiguiente
+    ? '0 0 0 6px var(--bg-elevated), var(--sombra-cta)'
+    : 'var(--sombra-sm)';
+
+  return (
+    <button
+      type="button"
+      onClick={(e) => onAbrir({ tipo: 'skill', k: paso.skill }, e.currentTarget)}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 6,
+        width: '100%',
+        textAlign: 'left',
+        padding: '16px 18px',
+        borderRadius: 18,
+        background: bg,
+        color: fg,
+        border: borde,
+        boxShadow: sombra,
+        cursor: 'pointer',
+        transition: 'transform var(--duration) var(--ease-out)',
+      }}
+      onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; }}
+      onMouseLeave={(e) => { e.currentTarget.style.transform = 'none'; }}
+    >
+      <div className="fila" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <strong style={{ fontSize: 16, fontWeight: 700 }}>{paso.skill}</strong>
+        {esHecha ? (
+          <span
+            style={{
+              fontSize: 11,
+              fontWeight: 800,
+              letterSpacing: '.04em',
+              padding: '3px 9px',
+              borderRadius: 'var(--radio-full)',
+              background: 'var(--bg-surface)',
+              color: 'var(--text-primary)',
+            }}
+          >
+            LO TIENES
+          </span>
+        ) : esSiguiente ? (
+          <span
+            style={{
+              fontSize: 11,
+              fontWeight: 800,
+              letterSpacing: '.04em',
+              padding: '3px 9px',
+              borderRadius: 'var(--radio-full)',
+              background: 'var(--lima-fija)',
+              color: 'var(--sobre-lima-fija)',
+            }}
+          >
+            SIGUIENTE
+          </span>
+        ) : esAprendiendo ? (
+          <span
+            style={{
+              fontSize: 11,
+              fontWeight: 800,
+              letterSpacing: '.04em',
+              padding: '3px 9px',
+              borderRadius: 'var(--radio-full)',
+              background: 'var(--bg-elevated)',
+              color: 'var(--accent)',
+            }}
+          >
+            APRENDIENDO
+          </span>
+        ) : (
+          <span
+            style={{
+              fontSize: 11,
+              fontWeight: 700,
+              padding: '3px 9px',
+              borderRadius: 'var(--radio-full)',
+              background: 'var(--bg-elevated)',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            {paso.horas} H
+          </span>
+        )}
+      </div>
+
+      <span style={{ fontSize: 12.5, fontWeight: 600 }}>
+        {esHecha
+          ? 'Ya cuenta en tu diagnóstico'
+          : `+${paso.gana.toLocaleString('es-PE')} ofertas · llegas a ${paso.pct}%`}
+      </span>
+
+      <span style={{ fontSize: 12.5, color: subFg, lineHeight: 1.45 }}>
+        {PORQUE[paso.skill]}
+      </span>
+
+      {paso.par && !esHecha && (
+        <span style={{ fontSize: 12, fontStyle: 'italic', color: subFg, lineHeight: 1.4 }}>
+          Esta y la siguiente van juntas: por separado ninguna de las dos desbloquea nada.
+        </span>
+      )}
+    </button>
+  );
+}
+
+function RecursoItem({ r }) {
   const enlace = enlaceDe(r);
   return (
     <div
       className="fila"
       style={{
-        gap: 12, padding: '12px 14px', alignItems: 'center', flexWrap: 'wrap',
-        borderRadius: 'var(--radio-md)',
-        background: r.rec ? 'var(--bg-elevated)' : 'transparent',
-        border: r.rec ? '1px solid var(--linea)' : '1px solid transparent',
+        gap: 12,
+        padding: '12px 14px',
+        alignItems: 'center',
+        borderRadius: 14,
+        background: 'var(--bg-page)',
+        border: '1px solid var(--linea)',
       }}
     >
-      <span aria-hidden="true" style={{ fontSize: 15 }}>{ICONO[r.tipo] ?? '•'}</span>
-      <span className="pila" style={{ gap: 2, flex: 1, minWidth: 180 }}>
-        <strong style={{ fontSize: 13.5, lineHeight: 1.35 }}>{r.titulo}</strong>
+      <span
+        style={{
+          fontSize: 11,
+          fontWeight: 700,
+          padding: '5px 10px',
+          borderRadius: 10,
+          background: 'var(--bg-noche)',
+          color: 'var(--blanco-fijo)',
+          whiteSpace: 'nowrap',
+          flex: 'none',
+        }}
+      >
+        {r.tipo}
+      </span>
+
+      <div className="pila" style={{ gap: 2, flex: 1, minWidth: 160 }}>
+        <strong style={{ fontSize: 13.5, fontWeight: 700, lineHeight: 1.35 }}>
+          {r.titulo}
+        </strong>
         <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
           {r.tipo} · {r.plataforma} · {r.horas} h
           {r.rating ? ` · ★ ${r.rating}` : ''}
         </span>
-      </span>
-      <span style={{
-        fontSize: 12.5, fontWeight: 700, whiteSpace: 'nowrap',
-        color: r.precio === 0 ? 'var(--resalte-fg)' : 'var(--text-secondary)',
-        background: r.precio === 0 ? 'var(--resalte)' : 'transparent',
-        padding: r.precio === 0 ? '3px 10px' : 0,
-        borderRadius: 'var(--radio-full)',
-      }}>
-        {/* El precio del recurso va exacto: `soles()` redondea a S/ 50 porque
-            es para sueldos típicos, y un curso de S/ 39 mostrado como S/ 50
-            es una cifra falsa en la pantalla que vende honestidad. */}
-        {r.precio === 0 ? 'Gratis' : `S/ ${r.precio}`}
-      </span>
-      {r.rec && <span className="plan-etiqueta">Recomendado</span>}
-      {enlace && (
-        <a
-          href={enlace}
-          target="_blank"
-          rel="noopener noreferrer"
+      </div>
+
+      <div className="fila" style={{ gap: 8, alignItems: 'center', marginLeft: 'auto' }}>
+        {r.rec && (
+          <span
+            style={{
+              fontSize: 11,
+              fontWeight: 700,
+              padding: '3px 8px',
+              borderRadius: 'var(--radio-full)',
+              background: 'var(--bg-elevated)',
+              color: 'var(--accent)',
+            }}
+          >
+            Recomendado
+          </span>
+        )}
+        <span
           style={{
-            fontSize: 12.5, fontWeight: 700, whiteSpace: 'nowrap',
-            color: 'var(--accent)', textDecoration: 'none',
+            fontSize: 12.5,
+            fontWeight: 700,
+            whiteSpace: 'nowrap',
+            padding: r.precio === 0 ? '3px 10px' : 0,
+            borderRadius: 'var(--radio-full)',
+            background: r.precio === 0 ? 'var(--resalte)' : 'transparent',
+            color: r.precio === 0 ? 'var(--resalte-fg)' : 'var(--text-secondary)',
           }}
         >
-          Abrir ↗
-          <span className="visualmente-oculto">: {r.titulo} en {r.plataforma}, se abre en otra pestaña</span>
-        </a>
-      )}
+          {r.precio === 0 ? 'Gratis' : `S/ ${r.precio}`}
+        </span>
+        {enlace && (
+          <a
+            href={enlace}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              fontSize: 12.5,
+              fontWeight: 700,
+              whiteSpace: 'nowrap',
+              color: 'var(--accent)',
+            }}
+          >
+            Abrir ↗
+            <span className="visualmente-oculto">
+              : {r.titulo} en {r.plataforma}, se abre en otra pestaña
+            </span>
+          </a>
+        )}
+      </div>
     </div>
   );
 }
 
 export default function Ruta() {
+  const ir = useNavigate();
+  const [params] = useSearchParams();
   const { listo, rol, skills, ciudades, esPro, perfil } = useMotor();
   const guardarPerfilMotor = useApp((s) => s.guardarPerfilMotor);
-  const [soloGratis, setSoloGratis] = useState(false);
-  // Las skills con las que entró a la pantalla. La ruta se calcula contra
-  // estas y no contra las de ahora: marcar una como aprendida la suma al
-  // perfil, y si recalculáramos el paso desaparecería de golpe en vez de
-  // quedarse en verde con su "Deshacer". Al volver a entrar ya no sale,
-  // que es lo correcto: deja de ser una brecha.
+  const aprendiendo = useApp((s) => s.aprendiendo);
+  const alternarAprendiendo = useApp((s) => s.alternarAprendiendo);
+  const setOfertasUI = useApp((s) => s.setOfertasUI);
+  const marcarPaso = useApp((s) => s.marcarPaso);
+
+  // Las skills con las que entró a la pantalla: marcar una como aprendida la suma
+  // al perfil y deja el nodo en verde en vez de hacerlo desaparecer de golpe.
+  // Al volver a entrar ya no sale como brecha.
   const [base] = useState(skills);
-  const aprendida = (skill) => skills.includes(skill);
-  // Marcarla cuenta de verdad: entra al perfil, así que el diagnóstico, el
-  // match de las ofertas y las habilidades del CV la dan por sabida.
-  const marcar = (skill, si) => guardarPerfilMotor({
-    skills: si ? [...skills, skill] : skills.filter((k) => k !== skill),
-  });
+
+  const skillParam = params.get('skill');
+  const skillParamValida = Boolean(
+    skillParam && (PORQUE[skillParam] || recursosDe(skillParam).length > 0),
+  );
+  const [panel, setPanel] = useState(() =>
+    esPro && listo && skillParamValida ? { tipo: 'skill', k: skillParam } : null,
+  );
+
+  const drawerRef = useRef(null);
+  const openerRef = useRef(null);
+
+  const abrirPanel = (nuevo, origen = null) => {
+    if (!esPro) return;
+    openerRef.current = origen;
+    setPanel(nuevo);
+    marcarPaso('ruta');
+  };
+
+  const cerrarPanel = () => {
+    setPanel(null);
+    requestAnimationFrame(() => openerRef.current?.focus?.());
+  };
+
+  // Marcar paso si se abrió por deep link (?skill=Docker)
+  useEffect(() => {
+    if (panel) marcarPaso('ruta');
+  }, [panel, marcarPaso]);
+
+  // Foco y Escape del drawer
+  useEffect(() => {
+    if (!panel || !esPro) return undefined;
+    drawerRef.current?.focus();
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setPanel(null);
+        requestAnimationFrame(() => openerRef.current?.focus?.());
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [panel, esPro]);
 
   if (!listo) return <SinDiagnostico que="La ruta de aprendizaje" />;
 
   const horasSemana = perfil?.tiempoSemanal ?? 6;
-  const ruta = rutaDe(rol, base, ciudades, horasSemana, soloGratis);
-  const totalHoras = ruta.reduce((a, p) => a + (aprendida(p.skill) ? 0 : p.horas), 0);
+  const tronco = rutaDe(rol, base, ciudades, horasSemana); // 0 a 3 pasos
+  const pctHoy = calc(rol, skills, ciudades).pct;
+  const pctBase = calc(rol, base, ciudades).pct;
+  const pctFinal = tronco.length ? tronco[tronco.length - 1].pct : pctHoy;
 
-  const contenido = (
-    <div className="pila" style={{ gap: 18 }}>
-      {ruta.map((paso) => (
-        <div key={paso.skill} className="fila" style={{ gap: 18, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-          <div
-            className="pila"
-            style={{
-              width: 120, flex: 'none', gap: 2, padding: 14, alignItems: 'center',
-              borderRadius: 'var(--radio-lg)',
-              background: aprendida(paso.skill) ? 'var(--resalte)' : 'var(--bg-elevated)',
-              color: aprendida(paso.skill) ? 'var(--resalte-fg)' : 'inherit',
-              border: '1px solid var(--linea)',
-            }}
-          >
-            {aprendida(paso.skill) ? (
-              <>
-                <span style={{ fontSize: 12.5, fontWeight: 700, textAlign: 'center' }}>Aprendida</span>
-                <span aria-hidden="true" style={{ fontSize: 15 }}>✓</span>
-              </>
-            ) : (
-              <>
-                <span style={{ fontSize: 12.5, fontWeight: 700, textAlign: 'center' }}>
-                  {paso.tramo.desde === paso.tramo.hasta
-                    ? `Semana ${paso.tramo.desde}`
-                    : `Semanas ${paso.tramo.desde}–${paso.tramo.hasta}`}
-                </span>
-                <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{paso.horas} h</span>
-              </>
+  // Skills de la base del rol (más frecuentes en PERFILES[rol])
+  const freq = new Map();
+  for (const p of PERFILES[rol] ?? []) {
+    for (const s of p.s) freq.set(s, (freq.get(s) ?? 0) + p.n);
+  }
+  const coreOrdenadas = [...freq.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([k]) => k);
+  const baseTienes = coreOrdenadas.filter((k) => skills.includes(k));
+  const baseChips = baseTienes.length > 0 ? baseTienes : coreOrdenadas.slice(0, 4);
+
+  // Ramas laterales derivadas del motor (más cerca primero)
+  const ramas = ROLES_MOTOR
+    .filter((r) => r !== rol)
+    .map((r) => {
+      const falta = candidatos(r, skills);
+      const cR = calc(r, skills, ciudades);
+      return {
+        id: r,
+        nombre: nombreRol(r),
+        falta,
+        ofertas: totalDe(r, ciudades),
+        pct: cR.pct,
+        sueldo: cR.sueldo,
+        tiene: (PERFILES[r] ?? [])
+          .flatMap((p) => p.s)
+          .filter((k, i, a) => skills.includes(k) && a.indexOf(k) === i),
+      };
+    })
+    .sort((a, b) => a.falta.length - b.falta.length)
+    .slice(0, 3);
+
+  const siguienteNivel = SIGUIENTE_NIVEL[rol] ?? null;
+
+  const primerPendienteIdx = tronco.findIndex((p) => !skills.includes(p.skill));
+
+  const marcarSabida = (k, si) => {
+    guardarPerfilMotor({
+      skills: si
+        ? Array.from(new Set([...skills, k]))
+        : skills.filter((x) => x !== k),
+    });
+  };
+
+  // Renderizado del contenido del drawer lateral
+  const renderDrawerContenido = () => {
+    if (!panel) return null;
+
+    if (panel.tipo === 'skill') {
+      const k = panel.k;
+      const yaTiene = skills.includes(k);
+      const pasoIdx = tronco.findIndex((p) => p.skill === k);
+      const paso = pasoIdx >= 0 ? tronco[pasoIdx] : null;
+      const pctAnterior = pasoIdx > 0 ? tronco[pasoIdx - 1].pct : pctBase;
+      const estaAprendiendo = aprendiendo.includes(k);
+      const recursos = [...recursosDe(k)].sort((a, b) => a.precio - b.precio);
+
+      if (yaTiene) {
+        const avisosRol = ofertasDe(rol);
+        const apariciones = avisosRol.filter((o) => o.req.some((r) => r.k === k)).length;
+        const vieneDelCV = SKILLS_DETECTADAS.some((d) => d.k === k);
+        const marcadaAqui = !base.includes(k);
+
+        return (
+          <div className="pila" style={{ gap: 18 }}>
+            <div className="pila" style={{ gap: 6 }}>
+              <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)', letterSpacing: '.06em' }}>
+                LO TIENES
+              </span>
+              <h2
+                id="ruta-drawer-titulo"
+                style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 700, margin: 0 }}
+              >
+                {k}
+              </h2>
+            </div>
+
+            {marcadaAqui && (
+              <div
+                className="pila"
+                style={{
+                  gap: 8,
+                  padding: 16,
+                  borderRadius: 16,
+                  background: 'var(--match-ok-bg)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <strong style={{ fontSize: 14.5 }}>
+                  Ahora calzas con el {pctHoy}% de las ofertas.
+                </strong>
+                <Link to="/ofertas" style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--accent)' }}>
+                  Ver mis ofertas →
+                </Link>
+              </div>
+            )}
+
+            {PORQUE[k] && (
+              <p style={{ fontSize: 14.5, lineHeight: 1.55, color: 'var(--text-secondary)', margin: 0 }}>
+                {PORQUE[k]}
+              </p>
+            )}
+
+            <div
+              style={{
+                padding: '12px 14px',
+                borderRadius: 14,
+                background: 'var(--bg-elevated)',
+                fontSize: 13.5,
+                fontWeight: 600,
+              }}
+            >
+              Aparece en {apariciones} de los {avisosRol.length} avisos de {nombreRol(rol)}
+            </div>
+
+            <div className="pila" style={{ gap: 10 }}>
+              {vieneDelCV && (
+                <button
+                  type="button"
+                  className="btn btn--linea"
+                  onClick={() => ir(`/diagnostico?fuente=${encodeURIComponent(k)}`)}
+                >
+                  Ver dónde lo vi en mi CV
+                </button>
+              )}
+              {marcadaAqui && (
+                <button
+                  type="button"
+                  className="btn btn--linea"
+                  onClick={() => marcarSabida(k, false)}
+                >
+                  Ya no lo sé (deshacer)
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      // Skill pendiente
+      const desbloquea = ordenarOfertas(rol, skills).filter(
+        (m) => m.faltan.length === 1 && m.faltan[0] === k,
+      );
+
+      return (
+        <div className="pila" style={{ gap: 18 }}>
+          <div className="pila" style={{ gap: 8 }}>
+            <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)', letterSpacing: '.06em' }}>
+              SKILL DEL TRONCO
+            </span>
+            <h2
+              id="ruta-drawer-titulo"
+              style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 700, margin: 0 }}
+            >
+              {k}
+            </h2>
+            {paso && (
+              <span
+                style={{
+                  alignSelf: 'flex-start',
+                  padding: '6px 12px',
+                  borderRadius: 'var(--radio-full)',
+                  background: 'var(--resalte)',
+                  color: 'var(--resalte-fg)',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                }}
+              >
+                +{paso.gana.toLocaleString('es-PE')} ofertas · +{Math.max(0, paso.pct - pctAnterior)} puntos de match · ~{paso.horas} h
+              </span>
             )}
           </div>
 
-          <div
-            className="pila"
-            style={{
-              gap: 12, flex: 1, minWidth: 260, padding: 20,
-              borderRadius: 'var(--radio-xl)', background: 'var(--bg-surface)',
-              border: '1px solid var(--linea)',
-            }}
+          {PORQUE[k] && (
+            <p style={{ fontSize: 14.5, lineHeight: 1.55, color: 'var(--text-secondary)', margin: 0 }}>
+              {PORQUE[k]}
+            </p>
+          )}
+
+          {desbloquea.length > 0 && (
+            <div className="pila" style={{ gap: 8 }}>
+              <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.06em', color: 'var(--text-secondary)' }}>
+                AVISOS QUE PASAN A «POSTULA HOY»
+              </span>
+              {desbloquea.map((m) => (
+                <button
+                  key={m.oferta.id}
+                  type="button"
+                  onClick={() => {
+                    setOfertasUI({ seleccionada: m.oferta.id, tab: 'rec' });
+                    ir('/ofertas');
+                  }}
+                  style={{
+                    textAlign: 'left',
+                    padding: '10px 14px',
+                    borderRadius: 12,
+                    border: '1px solid var(--linea)',
+                    background: 'var(--bg-elevated)',
+                    color: 'var(--text-primary)',
+                    fontSize: 13.5,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {m.oferta.puesto} · <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>{m.oferta.empresa}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {recursos.length > 0 && (
+            <div className="pila" style={{ gap: 10 }}>
+              <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.06em', color: 'var(--text-secondary)' }}>
+                RECURSOS · GRATIS PRIMERO
+              </span>
+              {recursos.map((r) => (
+                <RecursoItem key={`${r.plataforma}-${r.titulo}`} r={r} />
+              ))}
+            </div>
+          )}
+
+          <div className="fila" style={{ gap: 10, paddingTop: 6 }}>
+            <button
+              type="button"
+              className="btn btn--acento"
+              onClick={() => marcarSabida(k, true)}
+            >
+              Ya lo sé
+            </button>
+            <button
+              type="button"
+              className="btn btn--linea"
+              aria-pressed={estaAprendiendo}
+              onClick={() => alternarAprendiendo(k)}
+            >
+              {estaAprendiendo ? '✓ Lo estoy aprendiendo' : 'Lo estoy aprendiendo'}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    if (panel.tipo === 'rama') {
+      const rama = ramas.find((r) => r.id === panel.id);
+      if (!rama) return null;
+      return (
+        <div className="pila" style={{ gap: 18 }}>
+          <div className="pila" style={{ gap: 8 }}>
+            <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)', letterSpacing: '.06em' }}>
+              OTRO ROL CON TU PERFIL
+            </span>
+            <h2
+              id="ruta-drawer-titulo"
+              style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 700, margin: 0 }}
+            >
+              {rama.nombre}
+            </h2>
+            <span
+              style={{
+                alignSelf: 'flex-start',
+                padding: '6px 12px',
+                borderRadius: 'var(--radio-full)',
+                background: 'var(--bg-elevated)',
+                color: 'var(--text-primary)',
+                fontSize: 12.5,
+                fontWeight: 700,
+              }}
+            >
+              {rama.ofertas.toLocaleString('es-PE')} ofertas activas
+              {rama.sueldo > 0 ? ` · ${soles(rama.sueldo)}` : ''}
+            </span>
+          </div>
+
+          <p style={{ fontSize: 14.5, lineHeight: 1.55, color: 'var(--text-secondary)', margin: 0 }}>
+            Hoy calzas con el {rama.pct}% de los avisos activos de {rama.nombre} en{' '}
+            {ciudades.join(' y ')}.
+          </p>
+
+          {rama.tiene.length > 0 && (
+            <div className="pila" style={{ gap: 8 }}>
+              <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.06em', color: 'var(--text-secondary)' }}>
+                YA TIENES
+              </span>
+              <div className="fila" style={{ gap: 8 }}>
+                {rama.tiene.map((k) => (
+                  <span
+                    key={k}
+                    style={{
+                      padding: '5px 12px',
+                      borderRadius: 'var(--radio-full)',
+                      background: 'var(--resalte)',
+                      color: 'var(--resalte-fg)',
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                    }}
+                  >
+                    ✓ {k}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {rama.falta.length > 0 && (
+            <div className="pila" style={{ gap: 8 }}>
+              <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.06em', color: 'var(--text-secondary)' }}>
+                TE FALTA
+              </span>
+              <div className="fila" style={{ gap: 8 }}>
+                {rama.falta.map((k) => (
+                  <span
+                    key={k}
+                    style={{
+                      padding: '5px 12px',
+                      borderRadius: 'var(--radio-full)',
+                      border: '1px solid var(--borde-campo)',
+                      fontSize: 12.5,
+                      fontWeight: 600,
+                    }}
+                  >
+                    {k}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="btn btn--acento"
+            style={{ alignSelf: 'flex-start' }}
+            onClick={() =>
+              ir(`/chat?q=${encodeURIComponent(`¿Qué necesito para pasar a ${rama.nombre}?`)}`)
+            }
           >
-            <div className="fila" style={{ gap: 10, justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap' }}>
-              <strong className="display" style={{ fontSize: 20 }}>{paso.skill}</strong>
-              <span style={{
-                fontSize: 13, fontWeight: 700, padding: '4px 12px',
-                borderRadius: 'var(--radio-full)', background: 'var(--resalte)', color: 'var(--resalte-fg)',
-              }}>
-                +{paso.gana.toLocaleString('es-PE')} ofertas · llegas a {paso.pct}%
+            Preguntar a Lumi por este rol
+          </button>
+        </div>
+      );
+    }
+
+    if (panel.tipo === 'nivel' && siguienteNivel) {
+      return (
+        <div className="pila" style={{ gap: 18 }}>
+          <div className="pila" style={{ gap: 8 }}>
+            <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)', letterSpacing: '.06em' }}>
+              SIGUIENTE NIVEL
+            </span>
+            <h2
+              id="ruta-drawer-titulo"
+              style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 700, margin: 0 }}
+            >
+              {siguienteNivel.nombre}
+            </h2>
+            <span
+              style={{
+                alignSelf: 'flex-start',
+                padding: '6px 12px',
+                borderRadius: 'var(--radio-full)',
+                background: 'var(--bg-elevated)',
+                color: 'var(--text-primary)',
+                fontSize: 12.5,
+                fontWeight: 700,
+              }}
+            >
+              {siguienteNivel.distancia} · {siguienteNivel.sueldo}
+            </span>
+          </div>
+
+          <p style={{ fontSize: 14.5, lineHeight: 1.55, color: 'var(--text-secondary)', margin: 0 }}>
+            {siguienteNivel.texto}
+          </p>
+
+          <div className="pila" style={{ gap: 8 }}>
+            <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.06em', color: 'var(--text-secondary)' }}>
+              TE FALTA
+            </span>
+            <div className="fila" style={{ gap: 8 }}>
+              {siguienteNivel.falta.map((k) => (
+                <span
+                  key={k}
+                  style={{
+                    padding: '5px 12px',
+                    borderRadius: 'var(--radio-full)',
+                    border: '1px solid var(--borde-campo)',
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                  }}
+                >
+                  {k}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="btn btn--acento"
+            style={{ alignSelf: 'flex-start' }}
+            onClick={() =>
+              ir(`/chat?q=${encodeURIComponent(`¿Qué necesito para pasar a ${siguienteNivel.nombre}?`)}`)
+            }
+          >
+            Preguntar a Lumi por este rol
+          </button>
+        </div>
+      );
+    }
+
+    return null;
+  };
+
+  // Rama extra que podría quedar si tronco.length === 1 y ramas.length === 3
+  const ramaHito = tronco.length === 1 && ramas[2] ? ramas[2] : null;
+  const ramasRestantesEnCero = tronco.length === 0 ? ramas.slice(1) : [];
+
+  const contenido = (
+    <div className="pila" style={{ gap: 24 }}>
+      {/* Leyenda de 5 ítems */}
+      <div className="fila" style={{ gap: 16, fontSize: 12.5, color: 'var(--text-secondary)' }}>
+        <span className="fila" style={{ gap: 6 }}>
+          <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 4, background: 'var(--resalte)' }} />
+          Lo tienes
+        </span>
+        <span className="fila" style={{ gap: 6 }}>
+          <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 4, background: 'var(--accent)' }} />
+          Siguiente paso
+        </span>
+        <span className="fila" style={{ gap: 6 }}>
+          <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 4, background: 'var(--bg-surface)', border: '2px solid var(--accent)' }} />
+          Aprendiendo
+        </span>
+        <span className="fila" style={{ gap: 6 }}>
+          <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 4, background: 'var(--bg-surface)', border: '1px solid var(--borde-campo)' }} />
+          Pendiente
+        </span>
+        <span className="fila" style={{ gap: 6 }}>
+          <span aria-hidden="true" style={{ width: 18, borderTop: '2px dashed var(--borde-campo)' }} />
+          Otro rol
+        </span>
+      </div>
+
+      {/* Grid del roadmap */}
+      <div className="ruta-grid">
+        {/* Fila 1: Nodo noche TU META */}
+        <div
+          className="ruta-grid__centro pila"
+          style={{
+            gap: 4,
+            alignItems: 'center',
+            textAlign: 'center',
+            background: 'var(--bg-noche)',
+            color: 'var(--blanco-fijo)',
+            borderRadius: 18,
+            padding: '16px 20px',
+          }}
+        >
+          <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.06em', color: 'var(--sobre-noche)' }}>
+            TU META
+          </span>
+          <strong style={{ fontSize: 16, fontWeight: 700, color: 'var(--blanco-fijo)' }}>
+            {nombreRol(rol)}
+          </strong>
+        </div>
+
+        <Tallo />
+
+        {/* Fila 2: LA BASE + primera rama a la izquierda */}
+        {ramas[0] && (
+          <>
+            <div className="ruta-grid__izq">
+              <NodoRama rama={ramas[0]} onAbrir={abrirPanel} />
+            </div>
+            <ConectorHorizontal lado="izq" />
+          </>
+        )}
+
+        <div
+          className="ruta-grid__centro pila"
+          style={{
+            gap: 10,
+            padding: 18,
+            borderRadius: 18,
+            background: 'var(--bg-surface)',
+            border: '1px solid var(--linea)',
+            boxShadow: 'var(--sombra-sm)',
+          }}
+        >
+          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.06em', color: 'var(--text-secondary)' }}>
+            LA BASE · YA LA TIENES
+          </span>
+          <div className="fila" style={{ gap: 6 }}>
+            {baseChips.map((k) => {
+              const tiene = skills.includes(k);
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={(e) => abrirPanel({ tipo: 'skill', k }, e.currentTarget)}
+                  style={{
+                    padding: '5px 11px',
+                    borderRadius: 'var(--radio-full)',
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    background: tiene ? 'var(--resalte)' : 'var(--bg-surface)',
+                    color: tiene ? 'var(--resalte-fg)' : 'var(--text-secondary)',
+                    border: tiene ? '0' : '1px solid var(--borde-campo)',
+                  }}
+                >
+                  {tiene ? '✓' : '○'} {k}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Caso 0 pasos: ya sabe todo */}
+        {tronco.length === 0 && (
+          <>
+            <Tallo />
+            <div
+              className="ruta-grid__centro pila"
+              style={{
+                gap: 8,
+                padding: 20,
+                borderRadius: 18,
+                background: 'var(--resalte)',
+                color: 'var(--resalte-fg)',
+                textAlign: 'center',
+              }}
+            >
+              <strong style={{ fontSize: 15, fontWeight: 700 }}>
+                Ya cumples todo lo que piden los avisos de {nombreRol(rol)}.
+              </strong>
+              <span style={{ fontSize: 13.5, lineHeight: 1.45 }}>
+                Mira las ramas: hay roles donde ya estás a medio camino.
               </span>
             </div>
-            {paso.par && (
-              <span style={{ fontSize: 12.5, color: 'var(--text-secondary)', fontStyle: 'italic' }}>
-                Esta y la siguiente van juntas: por separado ninguna de las dos desbloquea nada.
-              </span>
-            )}
-            <span style={{ fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-              {PORQUE[paso.skill]}
-            </span>
-            {aprendida(paso.skill) ? (
-              <div
-                className="fila"
-                style={{
-                  gap: 12, padding: '12px 14px', flexWrap: 'wrap', alignItems: 'center',
-                  borderRadius: 'var(--radio-md)', background: 'var(--bg-elevated)',
-                }}
-              >
-                <span style={{ fontSize: 13, flex: 1, minWidth: 200 }}>
-                  Ya cuenta en tu diagnóstico y en la sección Habilidades de tu CV.
-                </span>
-                <Link to="/cv" style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--accent)' }}>
-                  Ver mi CV
-                </Link>
-                <button
-                  type="button"
-                  className="enlace"
-                  style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-secondary)' }}
-                  onClick={() => marcar(paso.skill, false)}
-                >
-                  Deshacer
-                </button>
-              </div>
-            ) : (
-              <>
-                <div className="pila" style={{ gap: 6 }}>
-                  {paso.recursos.map((r) => <Recurso key={r.titulo} r={r} />)}
+            {ramasRestantesEnCero.map((rama) => (
+              <Fragment key={rama.id}>
+                <Tallo />
+                <div className="ruta-grid__izq">
+                  <NodoRama rama={rama} onAbrir={abrirPanel} />
                 </div>
-                <div className="fila">
+                <ConectorHorizontal lado="izq" />
+                <div className="ruta-grid__centro" />
+              </Fragment>
+            ))}
+          </>
+        )}
+
+        {/* Pasos dinámicos del tronco (1 a 3 nodos) */}
+        {tronco.map((paso, idx) => {
+          const ya = skills.includes(paso.skill);
+          const estado = ya
+            ? 'hecha'
+            : idx === primerPendienteIdx
+              ? 'siguiente'
+              : aprendiendo.includes(paso.skill)
+                ? 'aprendiendo'
+                : 'pendiente';
+          const ramaFila = ramas[idx + 1] || null;
+
+          return (
+            <Fragment key={paso.skill}>
+              <Tallo />
+              {ramaFila && (
+                <>
+                  <div className="ruta-grid__izq">
+                    <NodoRama rama={ramaFila} onAbrir={abrirPanel} />
+                  </div>
+                  <ConectorHorizontal lado="izq" />
+                </>
+              )}
+              <div className="ruta-grid__centro">
+                <NodoTronco paso={paso} estado={estado} onAbrir={abrirPanel} />
+              </div>
+            </Fragment>
+          );
+        })}
+
+        {/* Hito final (solo si tronco.length > 0) + Siguiente nivel a la derecha */}
+        {tronco.length > 0 && (
+          <>
+            <Tallo />
+            {ramaHito && (
+              <>
+                <div className="ruta-grid__izq">
+                  <NodoRama rama={ramaHito} onAbrir={abrirPanel} />
+                </div>
+                <ConectorHorizontal lado="izq" />
+              </>
+            )}
+            <div
+              className="ruta-grid__centro pila"
+              style={{
+                gap: 4,
+                alignItems: 'center',
+                textAlign: 'center',
+                background: 'var(--resalte)',
+                color: 'var(--resalte-fg)',
+                borderRadius: 18,
+                padding: '18px 20px',
+              }}
+            >
+              <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.06em' }}>
+                AL COMPLETAR EL TRONCO
+              </span>
+              <strong style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.3 }}>
+                Calzas con el {pctFinal}% de {nombreRol(rol)}
+              </strong>
+            </div>
+
+            {siguienteNivel && (
+              <>
+                <ConectorHorizontal lado="der" />
+                <div className="ruta-grid__der">
                   <button
                     type="button"
-                    className="btn btn--linea"
-                    onClick={() => marcar(paso.skill, true)}
+                    onClick={(e) => abrirPanel({ tipo: 'nivel' }, e.currentTarget)}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 5,
+                      width: '100%',
+                      textAlign: 'left',
+                      padding: '14px 16px',
+                      borderRadius: 16,
+                      background: 'var(--bg-surface)',
+                      border: '1.5px dashed var(--borde-campo)',
+                      color: 'var(--text-primary)',
+                      cursor: 'pointer',
+                      transition: 'transform var(--duration) var(--ease-out), border-color var(--duration) var(--ease-out)',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.transform = 'translateY(-2px)';
+                      e.currentTarget.style.borderColor = 'var(--accent)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = 'none';
+                      e.currentTarget.style.borderColor = 'var(--borde-campo)';
+                    }}
                   >
-                    Ya lo aprendí
+                    <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.06em', color: 'var(--text-secondary)' }}>
+                      SIGUIENTE NIVEL
+                    </span>
+                    <strong style={{ fontSize: 14, fontWeight: 700 }}>{siguienteNivel.nombre}</strong>
+                    <span style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.35 }}>
+                      {siguienteNivel.distancia} · {siguienteNivel.sueldo}
+                    </span>
                   </button>
                 </div>
               </>
             )}
-          </div>
-        </div>
-      ))}
+          </>
+        )}
+      </div>
     </div>
   );
 
   return (
     <div className="panel">
-      <Cabecera eti="RUTA DE APRENDIZAJE" titulo="Qué aprender primero para desbloquear más ofertas">
-        Ordenada por cuántas ofertas te abre cada skill, no por lo que esté de moda.
-        A {horasSemana} horas por semana son unas {totalHoras} horas en total.
-      </Cabecera>
+      {/* Cabecera */}
+      <div className="pila" style={{ gap: 8 }}>
+        <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)', letterSpacing: '.04em' }}>
+          RUTA DE APRENDIZAJE
+        </span>
+        <h1 className="display display--pag" style={{ margin: 0 }}>
+          Tu camino a {nombreRol(rol)}, y lo que hay más allá
+        </h1>
+        <p style={{ fontSize: 14.5, color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
+          Hoy calzas con el {pctHoy}% de las ofertas. Cada paso del tronco suma ofertas; las ramas
+          son roles a los que ya estás a medio camino. Toca cualquier nodo.
+        </p>
+      </div>
 
-      {esPro && (
-        <div className="fila" style={{ gap: 8 }}>
-          <button
-            type="button"
-            className={`chip chip--opcion${soloGratis ? ' chip--on' : ''}`}
-            onClick={() => setSoloGratis(!soloGratis)}
-          >
-            Solo gratis
-          </button>
-        </div>
-      )}
-
-      {esPro ? contenido : (
+      {esPro ? (
+        contenido
+      ) : (
         <BloqueoPro
-          titulo={ruta[0] ? `Tu ruta a ${ruta[ruta.length - 1].pct}% está lista.` : 'Tu ruta está lista.'}
+          titulo={tronco[0] ? `Tu ruta a ${pctFinal}% está lista.` : 'Tu ruta está lista.'}
           detalle="Qué estudiar, en qué orden y con qué recursos gratis. Con las horas que cuesta cada paso."
           destino="/ruta"
         >
           {contenido}
         </BloqueoPro>
+      )}
+
+      {/* Drawer lateral: NUNCA se monta bajo BloqueoPro (00-reglas-del-repo.md §9) */}
+      {esPro && panel && (
+        <>
+          <div
+            onClick={cerrarPanel}
+            aria-hidden="true"
+            style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'var(--bg-overlay)',
+              zIndex: 70,
+              animation: 'fadeInOverlay 0.2s ease both',
+            }}
+          />
+          <aside
+            ref={drawerRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ruta-drawer-titulo"
+            style={{
+              position: 'fixed',
+              top: 0,
+              right: 0,
+              bottom: 0,
+              width: 'min(440px, 100vw)',
+              background: 'var(--bg-surface)',
+              boxShadow: 'var(--sombra-modal)',
+              overflowY: 'auto',
+              padding: 28,
+              zIndex: 71,
+              outline: 'none',
+              animation: 'drawerSlideIn 0.25s var(--ease-out) both',
+            }}
+          >
+            <button
+              type="button"
+              onClick={cerrarPanel}
+              aria-label="Cerrar panel"
+              style={{
+                position: 'absolute',
+                top: 20,
+                right: 20,
+                width: 34,
+                height: 34,
+                borderRadius: '50%',
+                border: '1px solid var(--linea)',
+                background: 'var(--bg-page)',
+                color: 'var(--text-primary)',
+                fontSize: 15,
+                cursor: 'pointer',
+                display: 'grid',
+                placeItems: 'center',
+              }}
+            >
+              ✕
+            </button>
+            {renderDrawerContenido()}
+          </aside>
+        </>
       )}
     </div>
   );

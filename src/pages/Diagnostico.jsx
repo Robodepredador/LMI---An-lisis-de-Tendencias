@@ -159,6 +159,7 @@ export default function Diagnostico() {
   const abrirPaywall = useApp((s) => s.abrirPaywall);
 
   const rehacer = params.get('rehacer') === '1';
+  const fuenteParam = params.get('fuente');
   const rol = perfilGuardado?.rolObjetivo ?? ROLES_MOTOR[0];
 
   const [arrastrando, setArrastrando] = useState(false);
@@ -170,9 +171,12 @@ export default function Diagnostico() {
     && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   // Entrar con un diagnóstico hecho lleva al reporte, no lo repite (§7.8).
+  // Excepción: ?fuente=X viene desde Ruta para ver la cita de una skill en el CV (§5.4).
   useEffect(() => {
-    if (diagnostico && !rehacer) ir('/diagnostico/resultado', { replace: true });
-  }, [diagnostico, rehacer, ir]);
+    if (diagnostico && !rehacer && !fuenteParam) {
+      ir('/diagnostico/resultado', { replace: true });
+    }
+  }, [diagnostico, rehacer, fuenteParam, ir]);
 
   // Rehacerlo sí consume el cupo: en gratis con el cupo gastado, el muro.
   useEffect(() => {
@@ -182,14 +186,29 @@ export default function Diagnostico() {
     }
   }, [rehacer, puedeDiagnosticar, abrirPaywall, ir]);
 
-  // Al montar: un refresh a mitad de 'escaneando' vuelve a 'subir', nunca a una barra congelada.
-  // Si entra con ?rehacer=1 estando en 'resultado', también arranca limpio en 'subir'.
+  // Al montar:
+  // - ?fuente=X abre revisar con esa cita desplegada (si existe en el CV); si no, vuelve al resultado.
+  // - Un refresh a mitad de 'escaneando' vuelve a 'subir', nunca a una barra congelada.
+  // - ?rehacer=1 estando en 'resultado' arranca limpio en 'subir'.
   useEffect(() => {
-    const { diag: actual, setDiag: actualizar } = useApp.getState();
+    const { diag: actual, setDiag: actualizar, diagnostico: diagHecho } = useApp.getState();
+    if (fuenteParam) {
+      const existe = SKILLS_DETECTADAS.some((d) => d.k === fuenteParam);
+      if (existe) {
+        actualizar({
+          fase: 'revisar',
+          detectadas: actual.detectadas?.length ? actual.detectadas : SKILLS_DETECTADAS,
+          fuenteAbierta: fuenteParam,
+        });
+      } else if (diagHecho) {
+        ir('/diagnostico/resultado', { replace: true });
+      }
+      return;
+    }
     if (actual.fase === 'escaneando' || (rehacer && actual.fase === 'resultado')) {
       actualizar({ fase: 'subir', progreso: 0, error: '', fuenteAbierta: null });
     }
-  }, [rehacer]);
+  }, [rehacer, fuenteParam, ir]);
 
   // Limpiar temporizadores al desmontar para no escribir al store en segundo plano.
   useEffect(() => () => {
