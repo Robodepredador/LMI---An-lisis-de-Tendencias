@@ -2002,3 +2002,21 @@
   }
 }
 
+/* ── Diagnóstico resultado · encaje en una pantalla sin scroll en escritorio ── */
+.panel--resultado {
+  padding-top: clamp(16px, 2.2vw, 24px);
+  padding-bottom: 20px;
+  gap: 16px;
+}
+.resultado-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+@media (max-width: 860px) {
+  .resultado-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
