@@ -9,6 +9,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   PERFILES, PORQUE, ROLES_MOTOR, SIGUIENTE_NIVEL, nombreRol,
 } from '../data/mercado.js';
+import { GUIAS_ROL_TRANSICION, GUIAS_SIGUIENTE_NIVEL, GUIAS_SKILL } from '../data/guias_ruta.js';
 import { SKILLS_DETECTADAS } from '../data/cv_frank.js';
 import {
   calc, candidatos, enlaceDe, ofertasDe, ordenarOfertas, recursosDe, rutaDe, soles, totalDe,
@@ -85,6 +86,8 @@ function NodoTronco({ paso, estado, onAbrir }) {
   const esHecha = estado === 'hecha';
   const esSiguiente = estado === 'siguiente';
   const esAprendiendo = estado === 'aprendiendo';
+  const guia = GUIAS_SKILL[paso.skill];
+  const temas = guia?.conceptos?.slice(0, 3) ?? [];
 
   const bg = esHecha
     ? 'var(--resalte)'
@@ -202,6 +205,30 @@ function NodoTronco({ paso, estado, onAbrir }) {
 
       <span style={{ fontSize: 12.5, color: subFg, lineHeight: 1.45 }}>
         {PORQUE[paso.skill]}
+      </span>
+
+      {temas.length > 0 && !esHecha && (
+        <div className="fila" style={{ gap: 5, marginTop: 2 }}>
+          {temas.map((t) => (
+            <span
+              key={t.titulo}
+              style={{
+                fontSize: 11,
+                fontWeight: 600,
+                padding: '2px 8px',
+                borderRadius: 'var(--radio-full)',
+                background: esSiguiente ? 'var(--bg-noche)' : 'var(--bg-elevated)',
+                color: esSiguiente ? 'var(--blanco-fijo)' : 'var(--text-secondary)',
+              }}
+            >
+              {t.titulo}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <span style={{ fontSize: 11.5, fontWeight: 700, color: esSiguiente ? 'var(--lima-fija)' : 'var(--accent)', marginTop: 2 }}>
+        {esHecha ? 'Ver guía de repaso →' : 'Abrir guía de estudio y recursos →'}
       </span>
 
       {paso.par && !esHecha && (
@@ -444,6 +471,7 @@ export default function Ruta() {
       const pctAnterior = pasoIdx > 0 ? tronco[pasoIdx - 1].pct : pctBase;
       const estaAprendiendo = aprendiendo.includes(k);
       const recursos = [...recursosDe(k)].sort((a, b) => a.precio - b.precio);
+      const guia = GUIAS_SKILL[k];
 
       if (yaTiene) {
         const avisosRol = ofertasDe(rol);
@@ -453,16 +481,19 @@ export default function Ruta() {
 
         return (
           <div className="pila" style={{ gap: 18 }}>
-            <div className="pila" style={{ gap: 6 }}>
-              <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)', letterSpacing: '.06em' }}>
-                LO TIENES
-              </span>
-              <h2
-                id="ruta-drawer-titulo"
-                style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 700, margin: 0 }}
-              >
-                {k}
-              </h2>
+            <div className="fila" style={{ gap: 12, alignItems: 'center', paddingRight: 36 }}>
+              <Lumi pose="celebra" alto={52} />
+              <div className="pila" style={{ gap: 4 }}>
+                <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)' }}>
+                  Habilidad en tu perfil
+                </span>
+                <h2
+                  id="ruta-drawer-titulo"
+                  style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700, margin: 0 }}
+                >
+                  {k}
+                </h2>
+              </div>
             </div>
 
             {marcadaAqui && (
@@ -485,10 +516,13 @@ export default function Ruta() {
               </div>
             )}
 
-            {PORQUE[k] && (
-              <p style={{ fontSize: 14.5, lineHeight: 1.55, color: 'var(--text-secondary)', margin: 0 }}>
-                {PORQUE[k]}
-              </p>
+            {(guia?.queEs || PORQUE[k]) && (
+              <div className="pila" style={{ gap: 6 }}>
+                <strong style={{ fontSize: 14 }}>Cómo se evalúa en el trabajo</strong>
+                <p style={{ fontSize: 14, lineHeight: 1.55, color: 'var(--text-secondary)', margin: 0 }}>
+                  {guia?.queEs || PORQUE[k]}
+                </p>
+              </div>
             )}
 
             <div
@@ -502,6 +536,50 @@ export default function Ruta() {
             >
               Aparece en {apariciones} de los {avisosRol.length} avisos de {nombreRol(rol)}
             </div>
+
+            {guia?.conceptos?.length > 0 && (
+              <div className="pila" style={{ gap: 8 }}>
+                <strong style={{ fontSize: 14 }}>Temas clave para repasar antes de entrevistas</strong>
+                <div className="pila" style={{ gap: 8 }}>
+                  {guia.conceptos.map((c) => (
+                    <div
+                      key={c.titulo}
+                      style={{
+                        padding: '10px 12px',
+                        borderRadius: 12,
+                        background: 'var(--bg-page)',
+                        border: '1px solid var(--linea)',
+                      }}
+                    >
+                      <strong style={{ fontSize: 13, display: 'block', marginBottom: 2 }}>{c.titulo}</strong>
+                      <span style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                        {c.desc}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {guia?.preguntaEntrevista && (
+              <div
+                className="pila"
+                style={{
+                  gap: 6,
+                  padding: 14,
+                  borderRadius: 14,
+                  background: 'var(--bg-elevated)',
+                  border: '1px solid var(--linea)',
+                }}
+              >
+                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)' }}>
+                  Autoevaluación de entrevista técnica
+                </span>
+                <span style={{ fontSize: 13.5, lineHeight: 1.45, color: 'var(--text-primary)' }}>
+                  {guia.preguntaEntrevista}
+                </span>
+              </div>
+            )}
 
             <div className="pila" style={{ gap: 10 }}>
               {vieneDelCV && (
@@ -527,51 +605,145 @@ export default function Ruta() {
         );
       }
 
-      // Skill pendiente
+      // Skill pendiente: guía educativa completa
       const desbloquea = ordenarOfertas(rol, skills).filter(
         (m) => m.faltan.length === 1 && m.faltan[0] === k,
       );
 
       return (
-        <div className="pila" style={{ gap: 18 }}>
-          <div className="pila" style={{ gap: 8 }}>
-            <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)', letterSpacing: '.06em' }}>
-              SKILL DEL TRONCO
-            </span>
-            <h2
-              id="ruta-drawer-titulo"
-              style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 700, margin: 0 }}
-            >
-              {k}
-            </h2>
-            {paso && (
-              <span
-                style={{
-                  alignSelf: 'flex-start',
-                  padding: '6px 12px',
-                  borderRadius: 'var(--radio-full)',
-                  background: 'var(--resalte)',
-                  color: 'var(--resalte-fg)',
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                }}
-              >
-                +{paso.gana.toLocaleString('es-PE')} ofertas, +{Math.max(0, paso.pct - pctAnterior)} pts de match, ~{paso.horas} h
+        <div className="pila" style={{ gap: 20 }}>
+          <div className="fila" style={{ gap: 12, alignItems: 'center', paddingRight: 36 }}>
+            <Lumi pose="piensa" alto={52} />
+            <div className="pila" style={{ gap: 6 }}>
+              <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)' }}>
+                Guía de aprendizaje
               </span>
+              <h2
+                id="ruta-drawer-titulo"
+                style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700, margin: 0 }}
+              >
+                {k}
+              </h2>
+            </div>
+          </div>
+
+          {paso && (
+            <span
+              style={{
+                alignSelf: 'flex-start',
+                padding: '6px 12px',
+                borderRadius: 'var(--radio-full)',
+                background: 'var(--resalte)',
+                color: 'var(--resalte-fg)',
+                fontSize: 12.5,
+                fontWeight: 700,
+              }}
+            >
+              +{paso.gana.toLocaleString('es-PE')} ofertas, +{Math.max(0, paso.pct - pctAnterior)} pts de match, ~{paso.horas} h
+            </span>
+          )}
+
+          {/* Qué es y por qué importa */}
+          <div className="pila" style={{ gap: 6 }}>
+            <strong style={{ fontSize: 14.5 }}>Qué es y para qué te lo piden</strong>
+            {guia?.queEs && (
+              <p style={{ fontSize: 14, lineHeight: 1.55, color: 'var(--text-primary)', margin: 0 }}>
+                {guia.queEs}
+              </p>
+            )}
+            {PORQUE[k] && (
+              <p style={{ fontSize: 13.5, lineHeight: 1.5, color: 'var(--text-secondary)', margin: 0 }}>
+                En el mercado local: {PORQUE[k]}
+              </p>
             )}
           </div>
 
-          {PORQUE[k] && (
-            <p style={{ fontSize: 14.5, lineHeight: 1.55, color: 'var(--text-secondary)', margin: 0 }}>
-              {PORQUE[k]}
-            </p>
+          {/* Conceptos clave (temario mínimo) */}
+          {guia?.conceptos?.length > 0 && (
+            <div className="pila" style={{ gap: 8 }}>
+              <strong style={{ fontSize: 14.5 }}>Conceptos clave que debes dominar</strong>
+              <div className="pila" style={{ gap: 8 }}>
+                {guia.conceptos.map((c) => (
+                  <div
+                    key={c.titulo}
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: 12,
+                      background: 'var(--bg-page)',
+                      border: '1px solid var(--linea)',
+                    }}
+                  >
+                    <strong style={{ fontSize: 13, display: 'block', marginBottom: 2 }}>{c.titulo}</strong>
+                    <span style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                      {c.desc}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Plan práctico paso a paso */}
+          {guia?.pasos?.length > 0 && (
+            <div className="pila" style={{ gap: 8 }}>
+              <strong style={{ fontSize: 14.5 }}>Plan de práctica paso a paso</strong>
+              <ol
+                style={{
+                  margin: 0,
+                  paddingLeft: 18,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                  fontSize: 13.5,
+                  lineHeight: 1.5,
+                  color: 'var(--text-primary)',
+                }}
+              >
+                {guia.pasos.map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ol>
+            </div>
+          )}
+
+          {/* Evidencia demostrable + autoevaluación de entrevista */}
+          {(guia?.evidencia || guia?.preguntaEntrevista) && (
+            <div
+              className="pila"
+              style={{
+                gap: 10,
+                padding: 14,
+                borderRadius: 16,
+                background: 'var(--bg-elevated)',
+                border: '1px solid var(--linea)',
+              }}
+            >
+              {guia.evidencia && (
+                <div className="pila" style={{ gap: 2 }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)' }}>
+                    Cómo demostrarlo en tu CV
+                  </span>
+                  <span style={{ fontSize: 13, lineHeight: 1.45, color: 'var(--text-primary)' }}>
+                    {guia.evidencia}
+                  </span>
+                </div>
+              )}
+              {guia.preguntaEntrevista && (
+                <div className="pila" style={{ gap: 2, paddingTop: 8, borderTop: '1px solid var(--linea)' }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)' }}>
+                    Antes de marcar «Ya lo sé», intenta responder:
+                  </span>
+                  <span style={{ fontSize: 13, fontStyle: 'italic', lineHeight: 1.45, color: 'var(--text-primary)' }}>
+                    {guia.preguntaEntrevista}
+                  </span>
+                </div>
+              )}
+            </div>
           )}
 
           {desbloquea.length > 0 && (
             <div className="pila" style={{ gap: 8 }}>
-              <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.06em', color: 'var(--text-secondary)' }}>
-                AVISOS QUE PASAN A «POSTULA HOY»
-              </span>
+              <strong style={{ fontSize: 14 }}>Avisos que pasarían a 100% compatible</strong>
               {desbloquea.map((m) => (
                 <button
                   key={m.oferta.id}
@@ -603,9 +775,7 @@ export default function Ruta() {
 
           {recursos.length > 0 && (
             <div className="pila" style={{ gap: 10 }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)' }}>
-                Recursos (gratis primero)
-              </span>
+              <strong style={{ fontSize: 14.5 }}>Recursos recomendados (gratis primero)</strong>
               {recursos.map((r) => (
                 <RecursoItem key={`${r.plataforma}-${r.titulo}`} r={r} />
               ))}
@@ -638,42 +808,47 @@ export default function Ruta() {
       if (!rama) return null;
       return (
         <div className="pila" style={{ gap: 18 }}>
-          <div className="pila" style={{ gap: 8 }}>
-            <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)', letterSpacing: '.06em' }}>
-              OTRO ROL CON TU PERFIL
-            </span>
-            <h2
-              id="ruta-drawer-titulo"
-              style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 700, margin: 0 }}
-            >
-              {rama.nombre}
-            </h2>
-            <span
-              style={{
-                alignSelf: 'flex-start',
-                padding: '6px 12px',
-                borderRadius: 'var(--radio-full)',
-                background: 'var(--bg-elevated)',
-                color: 'var(--text-primary)',
-                fontSize: 12.5,
-                fontWeight: 700,
-              }}
-            >
-              {rama.ofertas.toLocaleString('es-PE')} ofertas activas
-              {rama.sueldo > 0 ? ` (${soles(rama.sueldo)})` : ''}
-            </span>
+          <div className="fila" style={{ gap: 12, alignItems: 'center', paddingRight: 36 }}>
+            <Lumi pose="saluda" alto={52} />
+            <div className="pila" style={{ gap: 4 }}>
+              <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)' }}>
+                Otro rol con tu perfil
+              </span>
+              <h2
+                id="ruta-drawer-titulo"
+                style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700, margin: 0 }}
+              >
+                {rama.nombre}
+              </h2>
+            </div>
           </div>
 
-          <p style={{ fontSize: 14.5, lineHeight: 1.55, color: 'var(--text-secondary)', margin: 0 }}>
-            Hoy calzas con el {rama.pct}% de los avisos activos de {rama.nombre} en{' '}
-            {ciudades.join(' y ')}.
-          </p>
+          <span
+            style={{
+              alignSelf: 'flex-start',
+              padding: '6px 12px',
+              borderRadius: 'var(--radio-full)',
+              background: 'var(--bg-elevated)',
+              color: 'var(--text-primary)',
+              fontSize: 12.5,
+              fontWeight: 700,
+            }}
+          >
+            {rama.ofertas.toLocaleString('es-PE')} ofertas activas
+            {rama.sueldo > 0 ? ` (${soles(rama.sueldo)})` : ''}
+          </span>
+
+          <div className="pila" style={{ gap: 6 }}>
+            <strong style={{ fontSize: 14 }}>Qué hace este rol</strong>
+            <p style={{ fontSize: 14, lineHeight: 1.55, color: 'var(--text-secondary)', margin: 0 }}>
+              {GUIAS_ROL_TRANSICION[rama.id]} Hoy calzas con el {rama.pct}% de los avisos activos en{' '}
+              {ciudades.join(' y ')}.
+            </p>
+          </div>
 
           {rama.tiene.length > 0 && (
             <div className="pila" style={{ gap: 8 }}>
-              <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.06em', color: 'var(--text-secondary)' }}>
-                YA TIENES
-              </span>
+              <strong style={{ fontSize: 13.5 }}>Base que ya puedes aprovechar</strong>
               <div className="fila" style={{ gap: 8 }}>
                 {rama.tiene.map((k) => (
                   <span
@@ -696,23 +871,26 @@ export default function Ruta() {
 
           {rama.falta.length > 0 && (
             <div className="pila" style={{ gap: 8 }}>
-              <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.06em', color: 'var(--text-secondary)' }}>
-                TE FALTA
-              </span>
+              <strong style={{ fontSize: 13.5 }}>Habilidades a estudiar (toca una para abrir su guía)</strong>
               <div className="fila" style={{ gap: 8 }}>
                 {rama.falta.map((k) => (
-                  <span
+                  <button
                     key={k}
+                    type="button"
+                    onClick={() => setPanel({ tipo: 'skill', k })}
                     style={{
-                      padding: '5px 12px',
+                      padding: '6px 12px',
                       borderRadius: 'var(--radio-full)',
                       border: '1px solid var(--borde-campo)',
+                      background: 'var(--bg-surface)',
+                      color: 'var(--text-primary)',
                       fontSize: 12.5,
                       fontWeight: 600,
+                      cursor: 'pointer',
                     }}
                   >
-                    {k}
-                  </span>
+                    {k} →
+                  </button>
                 ))}
               </div>
             </div>
@@ -735,53 +913,62 @@ export default function Ruta() {
     if (panel.tipo === 'nivel' && siguienteNivel) {
       return (
         <div className="pila" style={{ gap: 18 }}>
-          <div className="pila" style={{ gap: 8 }}>
-            <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)', letterSpacing: '.06em' }}>
-              SIGUIENTE NIVEL
-            </span>
-            <h2
-              id="ruta-drawer-titulo"
-              style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 700, margin: 0 }}
-            >
-              {siguienteNivel.nombre}
-            </h2>
-            <span
-              style={{
-                alignSelf: 'flex-start',
-                padding: '6px 12px',
-                borderRadius: 'var(--radio-full)',
-                background: 'var(--bg-elevated)',
-                color: 'var(--text-primary)',
-                fontSize: 12.5,
-                fontWeight: 700,
-              }}
-            >
-              {siguienteNivel.distancia} ({siguienteNivel.sueldo})
-            </span>
+          <div className="fila" style={{ gap: 12, alignItems: 'center', paddingRight: 36 }}>
+            <Lumi pose="piensa" alto={52} />
+            <div className="pila" style={{ gap: 4 }}>
+              <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)' }}>
+                Siguiente nivel profesional
+              </span>
+              <h2
+                id="ruta-drawer-titulo"
+                style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700, margin: 0 }}
+              >
+                {siguienteNivel.nombre}
+              </h2>
+            </div>
           </div>
 
-          <p style={{ fontSize: 14.5, lineHeight: 1.55, color: 'var(--text-secondary)', margin: 0 }}>
-            {siguienteNivel.texto}
-          </p>
+          <span
+            style={{
+              alignSelf: 'flex-start',
+              padding: '6px 12px',
+              borderRadius: 'var(--radio-full)',
+              background: 'var(--bg-elevated)',
+              color: 'var(--text-primary)',
+              fontSize: 12.5,
+              fontWeight: 700,
+            }}
+          >
+            {siguienteNivel.distancia} ({siguienteNivel.sueldo})
+          </span>
+
+          <div className="pila" style={{ gap: 6 }}>
+            <strong style={{ fontSize: 14 }}>Qué cambia en este nivel</strong>
+            <p style={{ fontSize: 14, lineHeight: 1.55, color: 'var(--text-secondary)', margin: 0 }}>
+              {siguienteNivel.texto}
+            </p>
+          </div>
 
           <div className="pila" style={{ gap: 8 }}>
-            <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.06em', color: 'var(--text-secondary)' }}>
-              TE FALTA
-            </span>
-            <div className="fila" style={{ gap: 8 }}>
+            <strong style={{ fontSize: 14 }}>Temas clave para prepararte</strong>
+            <div className="pila" style={{ gap: 8 }}>
               {siguienteNivel.falta.map((k) => (
-                <span
+                <div
                   key={k}
                   style={{
-                    padding: '5px 12px',
-                    borderRadius: 'var(--radio-full)',
-                    border: '1px solid var(--borde-campo)',
-                    fontSize: 12.5,
-                    fontWeight: 600,
+                    padding: '10px 12px',
+                    borderRadius: 12,
+                    background: 'var(--bg-page)',
+                    border: '1px solid var(--linea)',
                   }}
                 >
-                  {k}
-                </span>
+                  <strong style={{ fontSize: 13.5, display: 'block', marginBottom: 2 }}>{k}</strong>
+                  {GUIAS_SIGUIENTE_NIVEL[k] && (
+                    <span style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                      {GUIAS_SIGUIENTE_NIVEL[k]}
+                    </span>
+                  )}
+                </div>
               ))}
             </div>
           </div>
@@ -1074,8 +1261,8 @@ export default function Ruta() {
             Plan de aprendizaje para {nombreRol(rol)}
           </h1>
           <p style={{ fontSize: 14.5, color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
-            Compatibilidad actual: {pctHoy}%. Selecciona un nodo para ver qué ofertas desbloquea y
-            los recursos disponibles.
+            Compatibilidad actual: {pctHoy}%. Selecciona una habilidad para abrir su guía de
+            estudio, conceptos clave, pasos prácticos y recursos.
           </p>
         </div>
       </div>
@@ -1118,7 +1305,7 @@ export default function Ruta() {
               top: 0,
               right: 0,
               bottom: 0,
-              width: 'min(440px, 100vw)',
+              width: 'min(520px, 100vw)',
               background: 'var(--bg-surface)',
               boxShadow: 'var(--sombra-modal)',
               overflowY: 'auto',
