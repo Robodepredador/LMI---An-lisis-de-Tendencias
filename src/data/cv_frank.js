@@ -161,6 +161,13 @@ export const DOCKER_DUDA = {
 // Lo que se ofrece marcar a mano: no está en el CV, pero el estudiante puede saberlo.
 export const SKILLS_SUGERIDAS = ['Node.js', 'Cloud (AWS/Azure)', 'React', 'Pruebas de API'];
 
+// Punto de partida del medidor: qué porcentaje de las palabras que usan los
+// avisos de Backend Jr ya aparece en el CV original. Ponderación de producto.
+export const KW_BASE = 62;
+
+// Cuánto sube el medidor "palabras de los avisos en tu CV" al aplicar cada
+// mejora. Es una ponderación de producto (cuántas keywords del rol aporta el
+// bloque), no un cálculo del motor: por eso vive con el contenido.
 // Las 7 mejoras para cada rol, respetando la regla de honestidad.
 export const MEJORAS_POR_ROL = {
   'desarrollador-backend-jr': [
@@ -169,6 +176,7 @@ export const MEJORAS_POR_ROL = {
       seccion: 'EDUCACIÓN',
       targetId: 'edu-carrera',
       tipo: 'CORRECCIÓN',
+      peso: 1,
       antes: 'Ingeniería de Sistema de Información',
       despues: 'Ingeniería de Sistemas de Información',
       kw: ['Sistemas'],
@@ -181,6 +189,7 @@ export const MEJORAS_POR_ROL = {
       seccion: 'PERFIL',
       targetId: 'perfil',
       tipo: 'MEJORA PARA DESARROLLADOR BACKEND JUNIOR',
+      peso: 6,
       antes:
         'Estudiante de Ingeniería de Sistemas de Información con experiencia en el desarrollo de aplicaciones web utilizando Spring Boot, Angular y bases de datos relacionales. Participante activo en proyectos académicos de investigación y desarrollo de software, con interés en arquitectura de sistemas, desarrollo backend e inteligencia artificial aplicada. Busco una práctica pre profesional donde pueda contribuir en proyectos tecnológicos mientras fortalezco mis competencias.',
       despues:
@@ -192,9 +201,10 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-sum-2',
-      seccion: 'EXPERIENCIA TÉCNICA Y PROYECTOS',
+      seccion: 'PROYECTO · CADENA DE SUMINISTROS',
       targetId: 'sum-2',
       tipo: 'MEJORA PARA DESARROLLADOR BACKEND JUNIOR',
+      peso: 4,
       antes:
         'Backend: Implementé una API REST con Spring Boot, aplicando arquitectura por capas. Frontend: Desarrollé la interfaz de usuario modular y reactiva con Angular (TypeScript), consumiendo la API.',
       despues:
@@ -207,9 +217,10 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-sum-3',
-      seccion: 'EXPERIENCIA TÉCNICA Y PROYECTOS',
+      seccion: 'PROYECTO · CADENA DE SUMINISTROS',
       targetId: 'sum-3',
       tipo: 'MEJORA PARA DESARROLLADOR BACKEND JUNIOR',
+      peso: 3,
       antes:
         'Base de datos: Modelé e implementé el esquema relacional en MySQL, definiendo entidades, relaciones y flujos de información críticos.',
       despues:
@@ -222,9 +233,10 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-dom-3',
-      seccion: 'EXPERIENCIA TÉCNICA Y PROYECTOS',
+      seccion: 'PROYECTO · CONTROL DOMÓTICO',
       targetId: 'dom-3',
       tipo: 'MEJORA PARA DESARROLLADOR BACKEND JUNIOR',
+      peso: 2,
       antes:
         'Implementé en la parte del Backend con Python el API Cloud Speech-to-text de Google para el procesamiento de los comandos de voz.',
       despues:
@@ -235,13 +247,16 @@ export const MEJORAS_POR_ROL = {
       aporta: ['Python'],
       confirmar: 'Python',
       alertaConfirmar:
-        'Confirma que sea cierto antes de usarlo: tu CV menciona integración con Google Cloud API en Python, pero asegúrate de poder explicar el flujo de autenticación y latencia en entrevistas.',
+        'Tu CV menciona la integración con Google Cloud en Python, pero no que hayas '
+        + 'desarrollado los endpoints ni procesado en tiempo real. Si lo usas, te lo '
+        + 'pueden preguntar en la entrevista.',
     },
     {
       id: 'm-deb-1',
-      seccion: 'EXPERIENCIA TÉCNICA Y PROYECTOS',
+      seccion: 'PROYECTO · SERVIDOR DEBIAN',
       targetId: 'deb-1',
       tipo: 'MEJORA PARA DESARROLLADOR BACKEND JUNIOR',
+      peso: 2,
       antes:
         'Diseñé la arquitectura del servidor con el objetivo de desplegar aplicaciones de proyectos web personales.',
       despues:
@@ -257,6 +272,7 @@ export const MEJORAS_POR_ROL = {
       seccion: 'HABILIDADES TÉCNICAS',
       targetId: 'hab',
       tipo: 'OPTIMIZACIÓN ATS DE HABILIDADES',
+      peso: 5,
       antes:
         'Lenguajes: Java, TypeScript/JavaScript, Python, SQL · Frameworks: Spring Boot, FastAPI, Angular',
       despues:
@@ -275,6 +291,7 @@ export const MEJORAS_POR_ROL = {
       seccion: 'EDUCACIÓN',
       targetId: 'edu-carrera',
       tipo: 'CORRECCIÓN',
+      peso: 1,
       antes: 'Ingeniería de Sistema de Información',
       despues: 'Ingeniería de Sistemas de Información',
       kw: ['Sistemas'],
@@ -287,6 +304,7 @@ export const MEJORAS_POR_ROL = {
       seccion: 'PERFIL',
       targetId: 'perfil',
       tipo: 'MEJORA PARA DESARROLLADOR FRONTEND JUNIOR',
+      peso: 6,
       antes:
         'Estudiante de Ingeniería de Sistemas de Información con experiencia en el desarrollo de aplicaciones web utilizando Spring Boot, Angular y bases de datos relacionales...',
       despues:
@@ -299,9 +317,10 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-sum-2',
-      seccion: 'EXPERIENCIA TÉCNICA Y PROYECTOS',
+      seccion: 'PROYECTO · CADENA DE SUMINISTROS',
       targetId: 'sum-2',
       tipo: 'MEJORA PARA DESARROLLADOR FRONTEND JUNIOR',
+      peso: 4,
       antes:
         'Backend: Implementé una API REST con Spring Boot, aplicando arquitectura por capas. Frontend: Desarrollé la interfaz de usuario modular y reactiva con Angular (TypeScript), consumiendo la API.',
       despues:
@@ -314,9 +333,10 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-sum-3',
-      seccion: 'EXPERIENCIA TÉCNICA Y PROYECTOS',
+      seccion: 'PROYECTO · CADENA DE SUMINISTROS',
       targetId: 'sum-3',
       tipo: 'MEJORA PARA DESARROLLADOR FRONTEND JUNIOR',
+      peso: 3,
       antes:
         'Base de datos: Modelé e implementé el esquema relacional en MySQL, definiendo entidades, relaciones y flujos de información críticos.',
       despues:
@@ -328,9 +348,10 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-dom-2',
-      seccion: 'EXPERIENCIA TÉCNICA Y PROYECTOS',
+      seccion: 'PROYECTO · CONTROL DOMÓTICO',
       targetId: 'dom-2',
       tipo: 'MEJORA PARA DESARROLLADOR FRONTEND JUNIOR',
+      peso: 2,
       antes:
         'Desplegué en la web una interfaz amigable utilizando Ngrok para la ejecución de comandos usando HTML, CSS y JavaScript.',
       despues:
@@ -342,9 +363,10 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-deb-3',
-      seccion: 'EXPERIENCIA TÉCNICA Y PROYECTOS',
+      seccion: 'PROYECTO · SERVIDOR DEBIAN',
       targetId: 'deb-3',
       tipo: 'MEJORA PARA DESARROLLADOR FRONTEND JUNIOR',
+      peso: 2,
       antes: 'Configuré Apache (HTTP Server) como servidor para alojar las aplicaciones web.',
       despues:
         'Despliegue Web: Configuré el servidor web Apache en Linux para servir los bundles de producción de las aplicaciones frontend con compresión y caching.',
@@ -358,6 +380,7 @@ export const MEJORAS_POR_ROL = {
       seccion: 'HABILIDADES TÉCNICAS',
       targetId: 'hab',
       tipo: 'OPTIMIZACIÓN ATS DE HABILIDADES',
+      peso: 5,
       antes:
         'Lenguajes: Java, TypeScript/JavaScript, Python, SQL · Frameworks: Spring Boot, FastAPI, Angular',
       despues:
@@ -375,6 +398,7 @@ export const MEJORAS_POR_ROL = {
       seccion: 'EDUCACIÓN',
       targetId: 'edu-carrera',
       tipo: 'CORRECCIÓN',
+      peso: 1,
       antes: 'Ingeniería de Sistema de Información',
       despues: 'Ingeniería de Sistemas de Información',
       kw: ['Sistemas'],
@@ -387,6 +411,7 @@ export const MEJORAS_POR_ROL = {
       seccion: 'PERFIL',
       targetId: 'perfil',
       tipo: 'MEJORA PARA ANALISTA QA',
+      peso: 6,
       antes:
         'Estudiante de Ingeniería de Sistemas de Información con experiencia en el desarrollo de aplicaciones web utilizando Spring Boot, Angular y bases de datos relacionales...',
       despues:
@@ -399,9 +424,10 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-sum-1',
-      seccion: 'EXPERIENCIA TÉCNICA Y PROYECTOS',
+      seccion: 'PROYECTO · CADENA DE SUMINISTROS',
       targetId: 'sum-1',
       tipo: 'MEJORA PARA ANALISTA QA',
+      peso: 3,
       antes:
         'Diseñé y desarrollé una aplicación web completa para optimizar el control de inventarios, modelando procesos de abastecimiento, almacenamiento y distribución.',
       despues:
@@ -414,9 +440,10 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-sum-2',
-      seccion: 'EXPERIENCIA TÉCNICA Y PROYECTOS',
+      seccion: 'PROYECTO · CADENA DE SUMINISTROS',
       targetId: 'sum-2',
       tipo: 'MEJORA PARA ANALISTA QA',
+      peso: 4,
       antes:
         'Backend: Implementé una API REST con Spring Boot, aplicando arquitectura por capas. Frontend: Desarrollé la interfaz de usuario modular y reactiva con Angular (TypeScript), consumiendo la API.',
       despues:
@@ -429,9 +456,10 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-sum-3',
-      seccion: 'EXPERIENCIA TÉCNICA Y PROYECTOS',
+      seccion: 'PROYECTO · CADENA DE SUMINISTROS',
       targetId: 'sum-3',
       tipo: 'MEJORA PARA ANALISTA QA',
+      peso: 2,
       antes:
         'Base de datos: Modelé e implementé el esquema relacional en MySQL, definiendo entidades, relaciones y flujos de información críticos.',
       despues:
@@ -444,9 +472,10 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-dom-1',
-      seccion: 'EXPERIENCIA TÉCNICA Y PROYECTOS',
+      seccion: 'PROYECTO · CONTROL DOMÓTICO',
       targetId: 'dom-1',
       tipo: 'MEJORA PARA ANALISTA QA',
+      peso: 2,
       antes:
         'Diseñé un sistema domótico basado en una arquitectura cliente–servidor para el control de dispositivos mediante comandos de voz.',
       despues:
@@ -461,6 +490,7 @@ export const MEJORAS_POR_ROL = {
       seccion: 'HABILIDADES TÉCNICAS',
       targetId: 'hab',
       tipo: 'OPTIMIZACIÓN ATS DE HABILIDADES',
+      peso: 5,
       antes:
         'Lenguajes: Java, TypeScript/JavaScript, Python, SQL · Frameworks: Spring Boot, FastAPI, Angular',
       despues:
@@ -478,6 +508,7 @@ export const MEJORAS_POR_ROL = {
       seccion: 'EDUCACIÓN',
       targetId: 'edu-carrera',
       tipo: 'CORRECCIÓN',
+      peso: 1,
       antes: 'Ingeniería de Sistema de Información',
       despues: 'Ingeniería de Sistemas de Información',
       kw: ['Sistemas'],
@@ -490,6 +521,7 @@ export const MEJORAS_POR_ROL = {
       seccion: 'PERFIL',
       targetId: 'perfil',
       tipo: 'MEJORA PARA ANALISTA DE DATOS JUNIOR',
+      peso: 6,
       antes:
         'Estudiante de Ingeniería de Sistemas de Información con experiencia en el desarrollo de aplicaciones web utilizando Spring Boot, Angular y bases de datos relacionales...',
       despues:
@@ -502,9 +534,10 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-sum-3',
-      seccion: 'EXPERIENCIA TÉCNICA Y PROYECTOS',
+      seccion: 'PROYECTO · CADENA DE SUMINISTROS',
       targetId: 'sum-3',
       tipo: 'MEJORA PARA ANALISTA DE DATOS JUNIOR',
+      peso: 4,
       antes:
         'Base de datos: Modelé e implementé el esquema relacional en MySQL, definiendo entidades, relaciones y flujos de información críticos.',
       despues:
@@ -517,9 +550,10 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-dom-3',
-      seccion: 'EXPERIENCIA TÉCNICA Y PROYECTOS',
+      seccion: 'PROYECTO · CONTROL DOMÓTICO',
       targetId: 'dom-3',
       tipo: 'MEJORA PARA ANALISTA DE DATOS JUNIOR',
+      peso: 2,
       antes:
         'Implementé en la parte del Backend con Python el API Cloud Speech-to-text de Google para el procesamiento de los comandos de voz.',
       despues:
@@ -530,13 +564,16 @@ export const MEJORAS_POR_ROL = {
       aporta: ['Python'],
       confirmar: 'Python',
       alertaConfirmar:
-        'Confirma que usaste Python para manipulación de datos o strings en la respuesta de la API.',
+        'Tu CV menciona la integración con Google Cloud en Python, pero no que hayas '
+        + 'limpiado o estructurado los flujos de datos para análisis. Si lo usas, te lo '
+        + 'pueden preguntar en la entrevista.',
     },
     {
       id: 'm-logro-oracle',
       seccion: 'LOGROS Y ACTIVIDADES',
       targetId: 'logro-oracle',
       tipo: 'MEJORA PARA ANALISTA DE DATOS JUNIOR',
+      peso: 3,
       antes:
         'Cursos complementarios: “Database for Developers: Foundations”, “Database for Developers: Next Level” (Oracle Dev Gym, 2025)',
       despues:
@@ -549,9 +586,10 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-deb-2',
-      seccion: 'EXPERIENCIA TÉCNICA Y PROYECTOS',
+      seccion: 'PROYECTO · SERVIDOR DEBIAN',
       targetId: 'deb-2',
       tipo: 'MEJORA PARA ANALISTA DE DATOS JUNIOR',
+      peso: 2,
       antes:
         'Configuré dos máquinas virtuales para albergar las aplicaciones y la base de datos de manera independiente.',
       despues:
@@ -566,6 +604,7 @@ export const MEJORAS_POR_ROL = {
       seccion: 'HABILIDADES TÉCNICAS',
       targetId: 'hab',
       tipo: 'OPTIMIZACIÓN ATS DE HABILIDADES',
+      peso: 5,
       antes:
         'Lenguajes: Java, TypeScript/JavaScript, Python, SQL · Frameworks: Spring Boot, FastAPI, Angular',
       despues:
@@ -583,6 +622,7 @@ export const MEJORAS_POR_ROL = {
       seccion: 'EDUCACIÓN',
       targetId: 'edu-carrera',
       tipo: 'CORRECCIÓN',
+      peso: 1,
       antes: 'Ingeniería de Sistema de Información',
       despues: 'Ingeniería de Sistemas de Información',
       kw: ['Sistemas'],
@@ -595,6 +635,7 @@ export const MEJORAS_POR_ROL = {
       seccion: 'PERFIL',
       targetId: 'perfil',
       tipo: 'MEJORA PARA INGENIERO DE IA / DATA SCIENCE',
+      peso: 6,
       antes:
         'Estudiante de Ingeniería de Sistemas de Información con experiencia en el desarrollo de aplicaciones web utilizando Spring Boot, Angular y bases de datos relacionales...',
       despues:
@@ -607,9 +648,10 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-dom-3',
-      seccion: 'EXPERIENCIA TÉCNICA Y PROYECTOS',
+      seccion: 'PROYECTO · CONTROL DOMÓTICO',
       targetId: 'dom-3',
       tipo: 'MEJORA PARA INGENIERO DE IA / DATA SCIENCE',
+      peso: 3,
       antes:
         'Implementé en la parte del Backend con Python el API Cloud Speech-to-text de Google para el procesamiento de los comandos de voz.',
       despues:
@@ -620,13 +662,16 @@ export const MEJORAS_POR_ROL = {
       aporta: ['Python'],
       confirmar: 'Python',
       alertaConfirmar:
-        'Confirma que trabajaste con el SDK de Google Cloud para el procesamiento de audio con Python.',
+        'Tu CV menciona la integración con Google Cloud en Python, pero no que hayas '
+        + 'desarrollado los endpoints ni trabajado con modelos NLP. Si lo usas, te lo '
+        + 'pueden preguntar en la entrevista.',
     },
     {
       id: 'm-logro-ieee',
       seccion: 'LOGROS Y ACTIVIDADES',
       targetId: 'logro-ieee',
       tipo: 'MEJORA PARA INGENIERO DE IA / DATA SCIENCE',
+      peso: 3,
       antes:
         'Extracurricular: Director de Proyectos e Investigación del IEEE Computer Society USIL.',
       despues:
@@ -639,9 +684,10 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-sum-3',
-      seccion: 'EXPERIENCIA TÉCNICA Y PROYECTOS',
+      seccion: 'PROYECTO · CADENA DE SUMINISTROS',
       targetId: 'sum-3',
       tipo: 'MEJORA PARA INGENIERO DE IA / DATA SCIENCE',
+      peso: 3,
       antes:
         'Base de datos: Modelé e implementé el esquema relacional en MySQL, definiendo entidades, relaciones y flujos de información críticos.',
       despues:
@@ -653,9 +699,10 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-deb-1',
-      seccion: 'EXPERIENCIA TÉCNICA Y PROYECTOS',
+      seccion: 'PROYECTO · SERVIDOR DEBIAN',
       targetId: 'deb-1',
       tipo: 'MEJORA PARA INGENIERO DE IA / DATA SCIENCE',
+      peso: 2,
       antes:
         'Diseñé la arquitectura del servidor con el objetivo de desplegar aplicaciones de proyectos web personales.',
       despues:
@@ -670,6 +717,7 @@ export const MEJORAS_POR_ROL = {
       seccion: 'HABILIDADES TÉCNICAS',
       targetId: 'hab',
       tipo: 'OPTIMIZACIÓN ATS DE HABILIDADES',
+      peso: 5,
       antes:
         'Lenguajes: Java, TypeScript/JavaScript, Python, SQL · Frameworks: Spring Boot, FastAPI, Angular',
       despues:
