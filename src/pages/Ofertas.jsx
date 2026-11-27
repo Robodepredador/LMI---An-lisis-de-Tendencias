@@ -178,6 +178,7 @@ export default function Ofertas() {
   const [notaAbierta, setNotaAbierta] = useState(false);
   const { texto: toast, avisar } = useToast();
   const cleanupPostular = useRef(null);
+  const detalleRef = useRef(null);
 
   useEffect(
     () => () => {
@@ -216,7 +217,6 @@ export default function Ofertas() {
   }
 
   const activa = lista.find((m) => m.oferta.id === ofertasUI.seleccionada) || lista[0] || null;
-  const pegajoso = esPro;
 
   const onPostular = (id) => {
     cleanupPostular.current?.();
@@ -673,11 +673,12 @@ export default function Ofertas() {
   };
 
   const contenido = (
-    <div className="pila" style={{ gap: 18 }}>
+    <div className={esPro ? 'ofertas-cuerpo' : 'pila'} style={esPro ? undefined : { gap: 18 }}>
       {/* Barra de controles: pestañas + modalidad + orden */}
       <div
         className="fila"
         style={{
+          flex: 'none',
           justifyContent: 'space-between',
           alignItems: 'center',
           gap: 14,
@@ -782,8 +783,8 @@ export default function Ofertas() {
       {lista.length === 0 ? (
         renderVacio()
       ) : (
-        <div className="fila" style={{ gap: 20, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-          <div className="pila" style={{ gap: 12, flex: '1 1 300px', maxWidth: 440, minWidth: 0 }}>
+        <div className="ofertas-split">
+          <div className="ofertas-split__lista pila" style={{ gap: 12 }}>
             {lista.map((m) => (
               <TarjetaLista
                 key={m.oferta.id}
@@ -794,18 +795,12 @@ export default function Ofertas() {
                 onSeleccionar={() => {
                   setOfertasUI({ seleccionada: m.oferta.id });
                   marcarPaso('oferta');
+                  detalleRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
               />
             ))}
           </div>
-          <div
-            style={{
-              flex: '2 1 380px',
-              minWidth: 0,
-              position: pegajoso ? 'sticky' : 'static',
-              top: 96,
-            }}
-          >
+          <div ref={detalleRef} className="ofertas-split__detalle">
             {renderDetalle()}
           </div>
         </div>
@@ -818,9 +813,9 @@ export default function Ofertas() {
   const poseLumi = !activa ? 'saluda' : activa.pct === 100 ? 'celebra' : 'piensa';
 
   return (
-    <div className="panel">
+    <div className={esPro ? 'panel panel--ofertas' : 'panel'}>
       {/* Cabecera */}
-      <div className="diag-cabecera animate-fade-up">
+      <div className="diag-cabecera animate-fade-up" style={{ flex: 'none' }}>
         <div className="diag-cabecera__lumi">
           <Lumi pose={poseLumi} alto={68} />
         </div>
@@ -856,7 +851,7 @@ export default function Ofertas() {
       </div>
 
       {notaAbierta && (
-        <div className="nota animate-fade">
+        <div className="nota animate-fade" style={{ flex: 'none' }}>
           <span className="pila" style={{ gap: 4 }}>
             <strong style={{ fontSize: 14.5 }}>
               {mercado.N === 0
