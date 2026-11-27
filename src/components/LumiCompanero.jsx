@@ -3,7 +3,7 @@
 // funcional según los datos reales del motor, además de abrir el chat con una
 // pregunta contextual sin enviarla automáticamente.
 
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../store.js';
 import { useMotor } from '../lib/motor.js';
@@ -152,7 +152,7 @@ function contextoDe(pathname, { listo, rol, skills, ciudades, perfil, diag, cvUI
   };
 }
 
-export default function LumiCompanero() {
+function LumiCompanero() {
   const { pathname } = useLocation();
   const ir = useNavigate();
   const motor = useMotor();
@@ -288,3 +288,5 @@ export default function LumiCompanero() {
     </div>
   );
 }
+
+export default memo(LumiCompanero);

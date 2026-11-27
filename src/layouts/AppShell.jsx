@@ -191,7 +191,10 @@ export default function AppShell() {
 
   return (
     <div className="app-shell">
-      <aside className={`app-shell__lado ${!sidebarAbierta ? 'app-shell__lado--cerrado' : ''}`}>
+      <aside
+        className={`app-shell__lado${!sidebarAbierta ? ' app-shell__lado--cerrado' : ''}`}
+        aria-hidden={!sidebarAbierta}
+      >
         <button className="marca" style={{ padding: '4px 6px', gap: 10 }} onClick={() => ir(esDocente ? '/docente' : '/diagnostico')}>
           <LumiLogo alto={34} />
           <span className="pila" style={{ alignItems: 'flex-start', lineHeight: 1.1 }}>
@@ -320,7 +323,7 @@ export default function AppShell() {
         </div>
       </aside>
 
-      <main className="app-shell__main">
+      <main className={`app-shell__main${sidebarAbierta ? ' app-shell__main--con-lado' : ''}`}>
         <header className="app-shell__cabecera">
           <div className="fila" style={{ gap: 12, alignItems: 'center' }}>
             <button
