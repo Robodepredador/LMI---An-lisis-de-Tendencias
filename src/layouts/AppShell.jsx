@@ -101,10 +101,21 @@ function Medidor({ compacto }) {
   }
 
   return (
-    <div className="pila" style={{ padding: 14, borderRadius: 'var(--radio-lg)', background: 'var(--bg-elevated)', border: '1px solid var(--linea)', gap: 10 }}>
+    <div
+      className="pila"
+      style={{
+        padding: 14,
+        borderRadius: 'var(--radio-lg)',
+        background: 'var(--bg-elevated)',
+        border: '1px solid color-mix(in oklch, var(--accent) 18%, var(--linea))',
+        gap: 10,
+      }}
+    >
       <div className="fila" style={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-        <span style={{ fontSize: 13, fontWeight: 600 }}>{m.titulo}</span>
-        <span className="mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{m.num}</span>
+        <span style={{ fontFamily: 'var(--font-display)', fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary)' }}>
+          {m.titulo}
+        </span>
+        <span className="mono" style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)' }}>{m.num}</span>
       </div>
       {m.barra !== null && (
         <div className="barra" style={{ height: 6 }}><span style={{ width: `${m.barra}%` }} /></div>
@@ -181,22 +192,35 @@ export default function AppShell() {
   return (
     <div className="app-shell">
       <aside className={`app-shell__lado ${!sidebarAbierta ? 'app-shell__lado--cerrado' : ''}`}>
-        <button className="marca" style={{ padding: '0 6px', gap: 10 }} onClick={() => ir(esDocente ? '/docente' : '/diagnostico')}>
-          <LumiLogo alto={32} />
-          <span className="pila" style={{ alignItems: 'flex-start', lineHeight: 1.15 }}>
-            <strong style={{ fontSize: 17, fontWeight: 800, letterSpacing: '-0.01em' }}>{tenant.name}</strong>
-            {tenant.powered && <span style={{ fontSize: 10.5, color: 'var(--text-secondary)' }}>con tecnología LMI-U</span>}
+        <button className="marca" style={{ padding: '4px 6px', gap: 10 }} onClick={() => ir(esDocente ? '/docente' : '/diagnostico')}>
+          <LumiLogo alto={34} />
+          <span className="pila" style={{ alignItems: 'flex-start', lineHeight: 1.1 }}>
+            <strong
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: 19,
+                fontWeight: 800,
+                letterSpacing: '-0.02em',
+                color: 'var(--text-primary)',
+              }}
+            >
+              {tenant.name}
+            </strong>
+            {tenant.powered && (
+              <span style={{ fontSize: 10.5, fontWeight: 600, color: 'var(--accent)' }}>
+                con tecnología LMI-U
+              </span>
+            )}
           </span>
         </button>
 
         {!esDocente && (
-          <nav className="pila" style={{ gap: 2 }}>
+          <nav className="pila lado__nav" style={{ gap: 3 }}>
             {SECCIONES.map((s) => (
               <Link
                 key={s.ruta}
                 to={rutaDe(s)}
                 className={`lado__item${activa(s) ? ' lado__item--on' : ''}`}
-                style={activa(s) ? { background: 'var(--bg-elevated)', fontWeight: 600 } : undefined}
               >
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.texto}</span>
                 {s.pro && !esPro && bienvenidaVista && <EtiquetaPro />}
@@ -207,8 +231,20 @@ export default function AppShell() {
 
         {!esDocente && (
           <button
-            className="btn btn--linea"
-            style={{ borderRadius: 'var(--radio-md)', background: 'var(--bg-elevated)', textAlign: 'left', fontSize: 14, padding: '10px 14px' }}
+            type="button"
+            className="btn-noche"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              borderRadius: 'var(--radio-md)',
+              textAlign: 'left',
+              fontFamily: 'var(--font-display)',
+              fontSize: 14,
+              fontWeight: 700,
+              padding: '10px 14px',
+              boxShadow: 'var(--sombra-sm)',
+            }}
             onClick={() => {
               if (!useApp.getState().puedeConsultar()) {
                 useApp.getState().setRutaRetornoChat('/chat');
@@ -219,12 +255,24 @@ export default function AppShell() {
               ir('/chat');
             }}
           >
-            + Nueva consulta
+            <span style={{ color: 'var(--lima-fija)', fontSize: 17, lineHeight: 1, fontWeight: 800 }}>+</span>
+            <span>Nueva consulta</span>
           </button>
         )}
 
         <div className="pila" style={{ gap: 2, flex: 1, minHeight: 120, overflowY: 'auto' }}>
-          <span className="mono" style={{ fontSize: 11, color: 'var(--text-secondary)', padding: '0 10px 8px', letterSpacing: '.04em' }}>HISTORIAL</span>
+          <span
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: 11,
+              fontWeight: 700,
+              color: 'var(--accent)',
+              padding: '4px 10px 6px',
+              letterSpacing: '.06em',
+            }}
+          >
+            HISTORIAL
+          </span>
           {charlas.length === 0 && (
             <span style={{ padding: '4px 10px', fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.45 }}>Tus consultas aparecerán aquí.</span>
           )}
@@ -303,7 +351,17 @@ export default function AppShell() {
             {!sidebarAbierta && (
               <button className="marca animate-fade" onClick={() => ir(esDocente ? '/docente' : '/diagnostico')}>
                 <LumiLogo alto={32} />
-                <strong style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.01em' }}>{tenant.name}</strong>
+                <strong
+                  style={{
+                    fontFamily: 'var(--font-display)',
+                    fontSize: 19,
+                    fontWeight: 800,
+                    letterSpacing: '-0.02em',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  {tenant.name}
+                </strong>
               </button>
             )}
             <div
@@ -312,31 +370,29 @@ export default function AppShell() {
                 gap: 10,
                 alignItems: 'center',
                 minWidth: 0,
-                paddingLeft: !sidebarAbierta ? 10 : 4,
+                paddingLeft: !sidebarAbierta ? 12 : 4,
                 borderLeft: !sidebarAbierta ? '1px solid var(--linea)' : 'none',
               }}
             >
-              <h1
+              <span
+                aria-hidden="true"
                 style={{
-                  fontFamily: 'var(--font-display)',
-                  fontSize: 18,
-                  fontWeight: 700,
-                  margin: 0,
-                  color: 'var(--text-primary)',
-                  whiteSpace: 'nowrap',
+                  width: 8,
+                  height: 8,
+                  borderRadius: '50%',
+                  background: 'var(--accent)',
+                  flex: 'none',
                 }}
-              >
-                {metaBarra.titulo}
-              </h1>
+              />
+              <h1 className="barra-titulo">{metaBarra.titulo}</h1>
               {metaBarra.rol && rolActivo && (
-                <span className="insignia" style={{ whiteSpace: 'nowrap' }}>
-                  {nombreRol(rolActivo)}
-                </span>
+                <span className="barra-rol">{nombreRol(rolActivo)}</span>
               )}
               {metaBarra.sub && (
                 <span
                   style={{
                     fontSize: 13,
+                    fontWeight: 500,
                     color: 'var(--text-secondary)',
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',

@@ -338,9 +338,10 @@
 .app-shell__lado {
   width: 260px; flex: none;
   background: var(--bg-surface);
+  border-top: 3px solid var(--accent);
   border-right: 1px solid var(--linea);
   display: flex; flex-direction: column;
-  padding: 16px 14px 14px; gap: 14px;
+  padding: 14px 14px 14px; gap: 14px;
   min-height: 0;
   transition: width 0.22s cubic-bezier(0.16, 1, 0.3, 1), padding 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -368,13 +369,36 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px clamp(16px, 3vw, 32px);
+  padding: 10px clamp(16px, 3vw, 32px);
+  border-top: 3px solid var(--accent);
   border-bottom: 1px solid var(--linea);
-  background: var(--bg-page);
+  background: var(--bg-surface);
   position: sticky;
   top: 0;
   z-index: 50;
   flex: none;
+}
+
+.barra-titulo {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.barra-rol {
+  font-family: var(--font-display);
+  font-size: var(--tipo-xs);
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: var(--radio-full);
+  background: var(--bg-elevated);
+  color: var(--accent);
+  border: 1px solid color-mix(in oklch, var(--accent) 22%, transparent);
+  white-space: nowrap;
 }
 
 .fila-historial {
@@ -392,19 +416,34 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 9px 10px;
+  padding: 9px 12px;
   border-radius: var(--radio-md);
+  font-family: var(--font-body);
   font-size: var(--tipo-base);
   line-height: 1.3;
   color: var(--text-secondary);
   text-decoration: none;
   min-width: 0;
   gap: 8px;
-  transition: color var(--duration) var(--ease-out);
+  transition: color var(--duration) var(--ease-out), background var(--duration) var(--ease-out);
 }
-.lado__item:hover { color: var(--text-primary); opacity: 1; }
-.lado__item--on { background: var(--bg-surface); color: var(--text-primary); font-weight: 500; }
-.fila-historial:hover .lado__item--on { background: var(--bg-surface); }
+.lado__nav .lado__item {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.lado__item:hover {
+  color: var(--accent);
+  background: var(--bg-elevated);
+  opacity: 1;
+}
+.lado__item--on {
+  background: var(--bg-elevated);
+  color: var(--accent);
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.fila-historial:hover .lado__item--on { background: var(--bg-elevated); }
 .lado__item-borrar {
   opacity: 0;
   position: absolute;
