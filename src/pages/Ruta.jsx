@@ -198,23 +198,23 @@ function NodoTronco({ paso, estado, onAbrir }) {
         )}
       </div>
 
-      <span style={{ fontSize: 12.5, fontWeight: 600 }}>
+      <span style={{ fontSize: 13, fontWeight: 600 }}>
         {esHecha
           ? 'Ya cuenta en tu diagnóstico'
           : `+${paso.gana.toLocaleString('es-PE')} ofertas (llegas a ${paso.pct}%)`}
       </span>
 
-      <span style={{ fontSize: 12.5, color: subFg, lineHeight: 1.45 }}>
+      <span style={{ fontSize: 13, color: subFg, lineHeight: 1.45 }}>
         {PORQUE[paso.skill]}
       </span>
 
       {temas.length > 0 && !esHecha && (
-        <div className="fila" style={{ gap: 5, marginTop: 2 }}>
+        <div className="fila" style={{ gap: 6, marginTop: 2 }}>
           {temas.map((t) => (
             <span
               key={t.titulo}
               style={{
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: 600,
                 padding: '2px 8px',
                 borderRadius: 'var(--radio-full)',
@@ -228,7 +228,7 @@ function NodoTronco({ paso, estado, onAbrir }) {
         </div>
       )}
 
-      <span style={{ fontSize: 11.5, fontWeight: 700, color: esSiguiente ? 'var(--lima-fija)' : 'var(--accent)', marginTop: 2 }}>
+      <span style={{ fontSize: 12, fontWeight: 700, color: esSiguiente ? 'var(--lima-fija)' : 'var(--accent)', marginTop: 2 }}>
         {esHecha ? 'Ver guía de repaso →' : 'Abrir guía de estudio y recursos →'}
       </span>
 
@@ -584,7 +584,7 @@ export default function Ruta() {
                       }}
                     >
                       <strong style={{ fontSize: 13, display: 'block', marginBottom: 2 }}>{c.titulo}</strong>
-                      <span style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                      <span style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
                         {c.desc}
                       </span>
                     </div>
@@ -706,7 +706,7 @@ export default function Ruta() {
                     }}
                   >
                     <strong style={{ fontSize: 13, display: 'block', marginBottom: 2 }}>{c.titulo}</strong>
-                    <span style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                    <span style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
                       {c.desc}
                     </span>
                   </div>
@@ -996,7 +996,7 @@ export default function Ruta() {
                 >
                   <strong style={{ fontSize: 13.5, display: 'block', marginBottom: 2 }}>{k}</strong>
                   {GUIAS_SIGUIENTE_NIVEL[k] && (
-                    <span style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                    <span style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
                       {GUIAS_SIGUIENTE_NIVEL[k]}
                     </span>
                   )}

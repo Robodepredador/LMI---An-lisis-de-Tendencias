@@ -349,13 +349,11 @@
   padding: 14px; gap: 14px;
   min-height: 0;
   contain: layout style paint;
-  transform: translate3d(0, 0, 0);
+  transform: none;
   transition: transform var(--dur-drawer) var(--ease-in-out);
-  will-change: transform;
-  backface-visibility: hidden;
 }
 .app-shell__lado--cerrado {
-  transform: translate3d(-100%, 0, 0);
+  transform: translateX(-100%);
   pointer-events: none;
 }
 .app-shell__main {
@@ -1010,8 +1008,8 @@
   to   { opacity: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .modal[open] { animation: scaleIn var(--dur-modal) var(--ease-out) both; }
-  .modal[open]::backdrop { animation: fadeInOverlay 0.34s ease both; }
+  .modal[open] { animation: scaleIn var(--dur-modal) var(--ease-out) backwards; }
+  .modal[open]::backdrop { animation: fadeInOverlay 0.34s ease backwards; }
   .modal.modal--cerrando { animation: modalSalir var(--dur-cierre) var(--ease-in-out) both; }
   .modal.modal--cerrando::backdrop { animation: backdropSalir var(--dur-cierre) ease both; }
 }
@@ -1999,16 +1997,16 @@
 
 .popover-abajo {
   transform-origin: top right;
-  animation: popoverScaleIn var(--dur-popover) var(--ease-out) both;
+  animation: popoverScaleIn var(--dur-popover) var(--ease-out) backwards;
 }
 
 .lumi-globo {
   transform-origin: bottom right;
-  animation: lumiGloboEntrar 0.36s var(--ease-out) both;
+  animation: lumiGloboEntrar 0.36s var(--ease-out) backwards;
 }
 
 .toast-centro {
-  animation: toastCentroEntrar 0.38s var(--ease-out) both;
+  animation: toastCentroEntrar 0.38s var(--ease-out) backwards;
 }
 
 @keyframes fadeInResena {
@@ -2069,22 +2067,21 @@
 
 .ruta-overlay {
   backdrop-filter: blur(3px);
-  animation: fadeInOverlay 0.34s ease both;
+  animation: fadeInOverlay 0.34s ease backwards;
 }
 .ruta-overlay--cerrando {
   animation: fadeOutOverlay var(--dur-cierre) ease both;
   pointer-events: none;
 }
 .ruta-drawer {
-  will-change: transform;
-  animation: drawerSlideIn var(--dur-drawer) var(--ease-in-out) both;
+  animation: drawerSlideIn var(--dur-drawer) var(--ease-in-out) backwards;
 }
 .ruta-drawer--cerrando {
   animation: drawerSlideOut var(--dur-cierre) var(--ease-in-out) both;
   pointer-events: none;
 }
 .ruta-drawer__contenido {
-  animation: drawerContenidoEntrar 0.42s var(--ease-out) 0.08s both;
+  animation: drawerContenidoEntrar 0.42s var(--ease-out) 0.08s backwards;
 }
 @media (prefers-reduced-motion: reduce) {
   .ruta-overlay,
