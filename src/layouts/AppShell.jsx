@@ -4,6 +4,8 @@ import { CONSULTAS_GRATIS, DIAGNOSTICOS_GRATIS, useApp } from '../store.js';
 import { getTenant } from '../data/tenant.js';
 import { proximaRenovacion } from '../data/contenido.js';
 import Paywall from '../components/Paywall.jsx';
+import Bienvenida from '../components/Bienvenida.jsx';
+import PrimerosPasos from '../components/PrimerosPasos.jsx';
 import { EtiquetaPro } from '../components/mercado.jsx';
 import MenuPerfil from '../components/MenuPerfil.jsx';
 import { LumiLogo } from '../mascota/Lumi.jsx';
@@ -129,17 +131,25 @@ export default function AppShell() {
   const nuevaConsulta = useApp((s) => s.nuevaConsulta);
   const diagnostico = useApp((s) => s.diagnostico);
   const plan = useApp((s) => s.plan);
+  const bienvenidaVista = useApp((s) => s.bienvenidaVista);
+  const cerrarBienvenida = useApp((s) => s.cerrarBienvenida);
   const tenant = getTenant(useApp((s) => s.tenant));
   const ir = useNavigate();
   const { pathname } = useLocation();
 
   const [sidebarAbierta, setSidebarAbierta] = useState(true);
+  const [guiaAbierta, setGuiaAbierta] = useState(false);
 
   // Sin sesión no hay app: se vuelve al inicio.
   if (!usuario) return <Navigate to="/login" replace />;
 
   const esDocente = usuario.tipo === 'docente';
   const esPro = plan === 'pro' || plan === 'institucional';
+  const bienvenidaAbierta = !esDocente && (!bienvenidaVista || guiaAbierta);
+  const cerrarGuia = () => {
+    cerrarBienvenida();
+    setGuiaAbierta(false);
+  };
 
   // "Mi diagnóstico" lleva al reporte si ya existe uno: entrar a mirarlo no
   // consume el cupo del mes (§7.8).
@@ -170,7 +180,7 @@ export default function AppShell() {
                 style={activa(s) ? { background: 'var(--bg-elevated)', fontWeight: 600 } : undefined}
               >
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.texto}</span>
-                {s.pro && !esPro && <EtiquetaPro />}
+                {s.pro && !esPro && bienvenidaVista && <EtiquetaPro />}
               </Link>
             ))}
           </nav>
@@ -239,6 +249,7 @@ export default function AppShell() {
         </div>
 
         <div className="pila" style={{ marginTop: 'auto', gap: 10 }}>
+          {!esDocente && <PrimerosPasos />}
           <Medidor />
         </div>
       </aside>
@@ -279,12 +290,52 @@ export default function AppShell() {
             )}
           </div>
           <div className="fila" style={{ gap: 12, alignItems: 'center' }}>
+            {!esDocente && (
+              <button
+                type="button"
+                onClick={() => setGuiaAbierta(true)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--linea)',
+                  borderRadius: 'var(--radio-full)',
+                  padding: '7px 14px',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: 'var(--text-primary)',
+                  cursor: 'pointer',
+                  transition: 'border-color var(--duration) var(--ease-out)',
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--accent)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--linea)'; }}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                  <line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+                Ver guía
+              </button>
+            )}
             <Medidor compacto />
             <MenuPerfil />
           </div>
         </header>
         <Outlet />
       </main>
+      <Bienvenida abierto={bienvenidaAbierta} onCerrar={cerrarGuia} nombre={usuario.nombre} />
       <Paywall />
     </div>
   );
