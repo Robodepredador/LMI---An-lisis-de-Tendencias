@@ -1922,7 +1922,7 @@
   display: flex;
   justify-content: center;
 }
-@media (max-width: 780px) {
+@media (max-width: 960px) {
   .ruta-grid {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 10px;
@@ -1936,6 +1936,19 @@
   .ruta-grid__con-i,
   .ruta-grid__con-d {
     display: none;
+  }
+}
+
+.ruta-overlay {
+  animation: fadeInOverlay 0.2s ease both;
+}
+.ruta-drawer {
+  animation: drawerSlideIn 0.25s var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ruta-overlay,
+  .ruta-drawer {
+    animation: none;
   }
 }
 

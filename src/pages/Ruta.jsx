@@ -346,7 +346,7 @@ export default function Ruta() {
     if (panel) marcarPaso('ruta');
   }, [panel, marcarPaso]);
 
-  // Foco y Escape del drawer
+  // Foco, atrapado con Tab y Escape del drawer
   useEffect(() => {
     if (!panel || !esPro) return undefined;
     drawerRef.current?.focus();
@@ -355,6 +355,22 @@ export default function Ruta() {
         e.preventDefault();
         setPanel(null);
         requestAnimationFrame(() => openerRef.current?.focus?.());
+        return;
+      }
+      if (e.key === 'Tab' && drawerRef.current) {
+        const focusables = drawerRef.current.querySelectorAll(
+          'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        );
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === drawerRef.current)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', onKey);
@@ -815,6 +831,7 @@ export default function Ruta() {
       </div>
 
       {/* Grid del roadmap */}
+      <div style={{ overflowX: 'auto' }}>
       <div className="ruta-grid">
         {/* Fila 1: Nodo noche TU META */}
         <div
@@ -1030,6 +1047,7 @@ export default function Ruta() {
           </>
         )}
       </div>
+      </div>
     </div>
   );
 
@@ -1065,6 +1083,7 @@ export default function Ruta() {
       {esPro && panel && (
         <>
           <div
+            className="ruta-overlay"
             onClick={cerrarPanel}
             aria-hidden="true"
             style={{
@@ -1072,11 +1091,11 @@ export default function Ruta() {
               inset: 0,
               background: 'var(--bg-overlay)',
               zIndex: 70,
-              animation: 'fadeInOverlay 0.2s ease both',
             }}
           />
           <aside
             ref={drawerRef}
+            className="ruta-drawer"
             tabIndex={-1}
             role="dialog"
             aria-modal="true"
@@ -1093,7 +1112,6 @@ export default function Ruta() {
               padding: 28,
               zIndex: 71,
               outline: 'none',
-              animation: 'drawerSlideIn 0.25s var(--ease-out) both',
             }}
           >
             <button

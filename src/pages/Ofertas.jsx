@@ -668,6 +668,7 @@ export default function Ofertas() {
               <button
                 key={id}
                 type="button"
+                aria-pressed={on}
                 onClick={() => setOfertasUI({ tab: id })}
                 style={{
                   display: 'inline-flex',
@@ -729,6 +730,7 @@ export default function Ofertas() {
 
           <button
             type="button"
+            aria-pressed={ofertasUI.orden === 'fecha'}
             onClick={() =>
               setOfertasUI({ orden: ofertasUI.orden === 'fecha' ? 'match' : 'fecha' })
             }

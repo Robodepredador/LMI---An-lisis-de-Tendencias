@@ -417,6 +417,7 @@ export default function CV() {
         <div className="cv-selector-vistas">
           <button
             type="button"
+            aria-pressed={cvUI.vista === 'mejoras'}
             className={`cv-btn-vista${cvUI.vista === 'mejoras' ? ' cv-btn-vista--activo' : ''}`}
             onClick={() => setCvUI({ vista: 'mejoras' })}
           >
@@ -424,6 +425,7 @@ export default function CV() {
           </button>
           <button
             type="button"
+            aria-pressed={cvUI.vista === 'original'}
             className={`cv-btn-vista${cvUI.vista === 'original' ? ' cv-btn-vista--activo' : ''}`}
             onClick={() => setCvUI({ vista: 'original', seleccionada: null })}
           >
