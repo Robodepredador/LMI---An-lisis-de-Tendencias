@@ -2020,25 +2020,35 @@
   }
 }
 
-/* ── Adaptar mi CV · cabecera y medidor fijos, hoja y sugerencias con scroll independiente ── */
+/* ── Adaptar mi CV · cabecera unificada, hoja protagonista y panel con pestañas fijas ── */
 .panel--cv {
   overflow: hidden;
-  padding-top: clamp(16px, 2.2vw, 24px);
-  padding-bottom: 16px;
-  gap: 14px;
+  padding-top: 14px;
+  padding-bottom: 14px;
+  gap: 12px;
+}
+.cv-topbar {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--linea);
 }
 .cv-cuerpo {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 .cv-split {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
   gap: 24px;
   align-items: stretch;
 }
@@ -2046,14 +2056,54 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 2px 6px 24px 2px;
+  padding: 6px 8px 28px 2px;
 }
 .cv-split__panel {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
   overflow: hidden;
+  background: var(--bg-surface);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-xl);
+}
+.cv-panel-cabecera {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px 0;
+  border-bottom: 1px solid var(--linea);
+  background: var(--bg-surface);
+}
+.cv-panel-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: -1px;
+}
+.cv-panel-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color var(--duration) var(--ease-out), border-color var(--duration) var(--ease-out);
+}
+.cv-panel-tab:hover {
+  color: var(--text-primary);
+}
+.cv-panel-tab--activo {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  font-weight: 700;
 }
 .cv-panel-lista {
   flex: 1;
@@ -2062,9 +2112,8 @@
   overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding-right: 6px;
-  padding-bottom: 24px;
+  gap: 10px;
+  padding: 14px 16px 24px;
 }
 @media (max-width: 960px) {
   .panel--cv {
@@ -2082,7 +2131,6 @@
   .cv-split__panel,
   .cv-panel-lista {
     overflow: visible;
-    padding: 0;
   }
 }
 

@@ -60,6 +60,7 @@ export default function CV() {
   const marcarPaso = useApp((s) => s.marcarPaso);
 
   const [copiado, setCopiado] = useState(false);
+  const [tabPanel, setTabPanel] = useState('pendientes');
   const { texto: toast, avisar } = useToast();
   const tCopiado = useRef(null);
 
@@ -207,6 +208,17 @@ export default function CV() {
     }
   };
 
+  // Seleccionar una mejora desde la hoja abre la pestaña correspondiente en el panel
+  const seleccionarDesdeHoja = (mejoraId, aplicada, necesitaConfirmar) => {
+    const yaSel = cvUI.seleccionada === mejoraId;
+    setCvUI({ seleccionada: yaSel ? null : mejoraId });
+    if (!yaSel) {
+      if (aplicada) setTabPanel('aplicadas');
+      else if (necesitaConfirmar) setTabPanel('confirmar');
+      else setTabPanel('pendientes');
+    }
+  };
+
   // En el documento solo se resalta y selecciona: las tarjetas viven en el panel lateral.
   const renderBloqueMejorable = (mejoraId, textoOriginal, esParrafo = false) => {
     if (cvUI.vista === 'original') {
@@ -231,23 +243,18 @@ export default function CV() {
       <div
         role="button"
         tabIndex={0}
-        className={
+        className={`${
           esParrafo
             ? `cv-bloque-interactivo ${claseHighlight}`
             : `cv-linea-interactiva ${claseHighlight}`
-        }
-        onClick={() => setCvUI({ seleccionada: seleccionada ? null : mejoraId })}
+        }${seleccionada ? ' cv-seleccionada' : ''}`}
+        onClick={() => seleccionarDesdeHoja(mejoraId, aplicada, necesitaConfirmar)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            setCvUI({ seleccionada: seleccionada ? null : mejoraId });
+            seleccionarDesdeHoja(mejoraId, aplicada, necesitaConfirmar);
           }
         }}
-        style={
-          seleccionada
-            ? { outline: '2px solid var(--accent)', outlineOffset: 1 }
-            : undefined
-        }
         title="Toca para revisar esta mejora en el panel"
       >
         {aplicada ? (
@@ -424,82 +431,6 @@ export default function CV() {
 
   const contenido = (
     <div className="cv-cuerpo">
-      {/* ── Barra superior: vista · oferta contextual · copiar/descargar ── */}
-      <div
-        className="cv-controles-barra"
-        style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexShrink: 0 }}
-      >
-        <div className="cv-selector-vistas">
-          <button
-            type="button"
-            aria-pressed={cvUI.vista === 'mejoras'}
-            className={`cv-btn-vista${cvUI.vista === 'mejoras' ? ' cv-btn-vista--activo' : ''}`}
-            onClick={() => setCvUI({ vista: 'mejoras' })}
-          >
-            Con mejoras
-          </button>
-          <button
-            type="button"
-            aria-pressed={cvUI.vista === 'original'}
-            className={`cv-btn-vista${cvUI.vista === 'original' ? ' cv-btn-vista--activo' : ''}`}
-            onClick={() => setCvUI({ vista: 'original', seleccionada: null })}
-          >
-            Original
-          </button>
-        </div>
-
-        {oferta && (
-          <span
-            className="fila"
-            style={{
-              gap: 8,
-              padding: '6px 12px',
-              borderRadius: 'var(--radio-full)',
-              background: 'var(--bg-elevated)',
-              border: '1px solid var(--linea)',
-              fontSize: 12.5,
-              fontWeight: 600,
-            }}
-          >
-            <span>
-              Referencia: {oferta.puesto} ({oferta.empresa})
-            </span>
-            <button
-              type="button"
-              onClick={quitarOfertaParam}
-              aria-label="Quitar oferta de referencia"
-              style={{
-                background: 'none',
-                border: 0,
-                padding: 0,
-                color: 'var(--text-secondary)',
-                fontSize: 15,
-                lineHeight: 1,
-                cursor: 'pointer',
-              }}
-            >
-              ×
-            </button>
-          </span>
-        )}
-
-        <div className="fila" style={{ gap: 10 }}>
-          <button type="button" className="btn btn--linea" style={{ padding: '9px 18px', fontSize: 13.5 }} onClick={copiarTexto}>
-            {copiado ? '✓ Copiado' : 'Copiar texto'}
-          </button>
-          {/* Descargar PDF usa la impresión nativa con @media print de cv-documento.css.
-              Generar un PDF binario con jspdf queda fuera del alcance de este paso. */}
-          <button
-            type="button"
-            className="btn btn--acento"
-            style={{ padding: '9px 18px', fontSize: 13.5 }}
-            onClick={() => window.print()}
-          >
-            Descargar PDF
-          </button>
-        </div>
-      </div>
-
       {/* ── Documento + panel lateral con scroll independiente ── */}
       <div className="cv-split">
         {/* Hoja de CV A4 */}
@@ -508,8 +439,8 @@ export default function CV() {
             className="cv-hoja"
             style={{
               minWidth: 0,
-              padding: 'clamp(24px, 4vw, 48px)',
-              borderRadius: 24,
+              padding: 'clamp(24px, 4vw, 44px)',
+              borderRadius: 20,
               boxShadow: 'var(--sombra-panel)',
             }}
           >
@@ -557,13 +488,13 @@ export default function CV() {
                       'Diseñé y desarrollé una aplicación web completa para optimizar el control de inventarios, modelando procesos de abastecimiento, almacenamiento y distribución.',
                     )}
                   </li>
-                  <li style={{ marginTop: 4 }}>
+                  <li style={{ marginTop: 6 }}>
                     {renderBloqueMejorable(
                       'm-sum-2',
                       'Backend: Implementé una API REST con Spring Boot, aplicando arquitectura por capas. Frontend: Desarrollé la interfaz de usuario modular y reactiva con Angular (TypeScript), consumiendo la API.',
                     )}
                   </li>
-                  <li style={{ marginTop: 4 }}>
+                  <li style={{ marginTop: 6 }}>
                     {renderBloqueMejorable(
                       'm-sum-3',
                       'Base de datos: Modelé e implementé el esquema relacional en MySQL, definiendo entidades, relaciones y flujos de información críticos.',
@@ -668,168 +599,276 @@ export default function CV() {
           </div>
         </div>
 
-        {/* ── Panel lateral de sugerencias (medidor fijo + lista scrolleable) ── */}
+        {/* ── Panel lateral de sugerencias (cabecera + pestañas fijas, lista scrolleable) ── */}
         <aside className="cv-panel-sugerencias cv-split__panel">
-          {/* 1. Medidor noche (fijo arriba) */}
-          <div
-            className="pila"
-            style={{
-              flexShrink: 0,
-              gap: 10,
-              background: 'var(--bg-noche)',
-              color: 'var(--sobre-noche)',
-              borderRadius: 20,
-              padding: 18,
-            }}
-          >
-            <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.06em', color: 'var(--sobre-noche)' }}>
-              PALABRAS DE LOS AVISOS EN TU CV
-            </span>
+          <div className="cv-panel-cabecera">
+            {/* Progreso compacto de palabras clave */}
+            <div className="pila" style={{ gap: 8 }}>
+              <div className="fila" style={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-secondary)' }}>
+                  Palabras clave de avisos
+                </span>
+                <div className="fila" style={{ gap: 6, alignItems: 'baseline' }}>
+                  {sumaPesos > 0 && (
+                    <span
+                      style={{
+                        fontSize: 12.5,
+                        fontWeight: 600,
+                        color: 'var(--text-secondary)',
+                        textDecoration: 'line-through',
+                      }}
+                    >
+                      {KW_BASE}%
+                    </span>
+                  )}
+                  <strong
+                    style={{
+                      fontFamily: 'var(--font-display)',
+                      fontSize: 22,
+                      fontWeight: 800,
+                      lineHeight: 1,
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    {actual}%
+                  </strong>
+                  {sumaPesos > 0 && (
+                    <span
+                      style={{
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        padding: '2px 7px',
+                        borderRadius: 'var(--radio-full)',
+                        background: 'var(--match-ok-bg)',
+                        color: 'var(--resalte-fg)',
+                      }}
+                    >
+                      +{sumaPesos} pts
+                    </span>
+                  )}
+                </div>
+              </div>
 
-            <div className="fila" style={{ gap: 10, alignItems: 'baseline' }}>
-              <span
-                style={{
-                  fontSize: 16,
-                  fontWeight: 700,
-                  color: 'var(--sobre-noche)',
-                  textDecoration: sumaPesos > 0 ? 'line-through' : 'none',
-                  opacity: 0.75,
-                }}
-              >
-                {KW_BASE}%
-              </span>
-              <span
-                style={{
-                  fontFamily: 'var(--font-display)',
-                  fontSize: 40,
-                  fontWeight: 800,
-                  lineHeight: 1,
-                  color: 'var(--blanco-fijo)',
-                }}
-              >
-                {actual}%
-              </span>
-              <span style={{ fontSize: 12.5, color: 'var(--sobre-noche)' }}>
-                {sumaPesos > 0
-                  ? `+${sumaPesos} puntos con tus cambios`
-                  : 'aplica mejoras para subirlo'}
-              </span>
-            </div>
-
-            <div
-              style={{
-                height: 8,
-                borderRadius: 'var(--radio-full)',
-                background: 'var(--borde-noche)',
-                overflow: 'hidden',
-              }}
-            >
               <div
                 style={{
-                  height: '100%',
-                  width: `${Math.min(100, actual)}%`,
+                  height: 6,
                   borderRadius: 'var(--radio-full)',
-                  background: 'var(--lima-fija)',
-                  transition: 'width 0.4s var(--ease-out)',
+                  background: 'var(--bg-elevated)',
+                  overflow: 'hidden',
                 }}
-              />
+              >
+                <div
+                  style={{
+                    height: '100%',
+                    width: `${Math.min(100, actual)}%`,
+                    borderRadius: 'var(--radio-full)',
+                    background: sumaPesos > 0 ? 'var(--dato-4)' : 'var(--accent)',
+                    transition: 'width 0.4s var(--ease-out)',
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Pestañas fijas */}
+            <div className="cv-panel-tabs" role="tablist" aria-label="Categorías de sugerencias">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tabPanel === 'pendientes'}
+                className={`cv-panel-tab${tabPanel === 'pendientes' ? ' cv-panel-tab--activo' : ''}`}
+                onClick={() => setTabPanel('pendientes')}
+              >
+                <span>Sugerencias</span>
+                <span style={{ fontSize: 11.5, opacity: 0.8 }}>({listasParaAplicar.length})</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tabPanel === 'confirmar'}
+                className={`cv-panel-tab${tabPanel === 'confirmar' ? ' cv-panel-tab--activo' : ''}`}
+                onClick={() => setTabPanel('confirmar')}
+              >
+                <span>Confirmar</span>
+                {porConfirmar.length > 0 ? (
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      padding: '1px 6px',
+                      borderRadius: 'var(--radio-full)',
+                      background: 'var(--alerta-bg)',
+                      color: 'var(--alerta-fg)',
+                    }}
+                  >
+                    {porConfirmar.length}
+                  </span>
+                ) : (
+                  <span style={{ fontSize: 11.5, opacity: 0.8 }}>(0)</span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tabPanel === 'aplicadas'}
+                className={`cv-panel-tab${tabPanel === 'aplicadas' ? ' cv-panel-tab--activo' : ''}`}
+                onClick={() => setTabPanel('aplicadas')}
+              >
+                <span>Aplicadas</span>
+                <span style={{ fontSize: 11.5, opacity: 0.8 }}>({aplicadasLista.length})</span>
+              </button>
             </div>
           </div>
 
           <div className="cv-panel-lista">
-            {/* 2. Listas para aplicar */}
-          <div className="pila" style={{ gap: 10 }}>
-            <div className="fila" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-              <strong style={{ fontSize: 14.5, fontWeight: 700 }}>
-                Listas para aplicar ({listasParaAplicar.length})
-              </strong>
-              {listasParaAplicar.length > 0 && (
-                <button
-                  type="button"
-                  className="btn btn--acento"
-                  style={{ padding: '7px 14px', fontSize: 12.5 }}
-                  onClick={aplicarListas}
-                >
-                  Aplicar las {listasParaAplicar.length}
-                </button>
-              )}
-            </div>
-            {listasParaAplicar.map((m) => renderTarjetaPanel(m, false))}
-          </div>
+            {tabPanel === 'pendientes' && (
+              <>
+                {listasParaAplicar.length > 0 ? (
+                  <>
+                    <div
+                      className="fila"
+                      style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingBottom: 2 }}
+                    >
+                      <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                        Toca una tarjeta para ver el cambio
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn--acento"
+                        style={{ padding: '7px 14px', fontSize: 12.5 }}
+                        onClick={aplicarListas}
+                      >
+                        Aplicar las {listasParaAplicar.length}
+                      </button>
+                    </div>
+                    {listasParaAplicar.map((m) => renderTarjetaPanel(m, false))}
+                  </>
+                ) : (
+                  <div
+                    className="pila"
+                    style={{
+                      gap: 10,
+                      alignItems: 'center',
+                      textAlign: 'center',
+                      padding: '28px 16px',
+                    }}
+                  >
+                    <Lumi pose="celebra" alto={44} />
+                    <strong style={{ fontSize: 14 }}>No quedan sugerencias pendientes</strong>
+                    <span style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                      {porConfirmar.length > 0
+                        ? `Revisa la pestaña «Confirmar» (${porConfirmar.length}) o descarga tu CV.`
+                        : 'Ya puedes copiar el texto o descargar el PDF.'}
+                    </span>
+                  </div>
+                )}
 
-          {/* 3. Necesitan tu confirmación */}
-          {porConfirmar.length > 0 && (
-            <div className="pila" style={{ gap: 10 }}>
-              <strong style={{ fontSize: 14.5, fontWeight: 700 }}>
-                Requieren confirmación ({porConfirmar.length})
-              </strong>
-              {porConfirmar.map((m) => renderTarjetaPanel(m, true))}
-            </div>
-          )}
-
-          {/* 4. Aplicadas */}
-          {aplicadasLista.length > 0 && (
-            <div className="pila" style={{ gap: 8 }}>
-              <strong style={{ fontSize: 14.5, fontWeight: 700 }}>
-                Aplicadas ({aplicadasLista.length})
-              </strong>
-              {aplicadasLista.map((m) => (
-                <div
-                  key={m.id}
-                  className="fila"
-                  style={{
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: 10,
-                    padding: '10px 14px',
-                    borderRadius: 14,
-                    background: 'var(--match-ok-bg)',
-                    color: 'var(--text-primary)',
-                    fontSize: 13,
-                    fontWeight: 600,
-                  }}
-                >
-                  <span>✓ {m.seccion}</span>
+                {descartadasLista.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => deshacerMejora(m.id)}
+                    onClick={restaurarDescartadas}
                     style={{
+                      alignSelf: 'flex-start',
                       background: 'none',
                       border: 0,
-                      padding: 0,
+                      padding: '4px 0',
                       fontSize: 12.5,
                       fontWeight: 700,
                       color: 'var(--accent)',
                       cursor: 'pointer',
                     }}
                   >
-                    Deshacer
+                    Restaurar {descartadasLista.length}{' '}
+                    {descartadasLista.length === 1 ? 'descartada' : 'descartadas'}
                   </button>
-                </div>
-              ))}
-            </div>
-          )}
+                )}
+              </>
+            )}
 
-          {/* 5. Restaurar descartadas */}
-          {descartadasLista.length > 0 && (
-            <button
-              type="button"
-              onClick={restaurarDescartadas}
-              style={{
-                alignSelf: 'flex-start',
-                background: 'none',
-                border: 0,
-                padding: 0,
-                fontSize: 13,
-                fontWeight: 700,
-                color: 'var(--accent)',
-                cursor: 'pointer',
-              }}
-            >
-              Restaurar {descartadasLista.length}{' '}
-              {descartadasLista.length === 1 ? 'descartada' : 'descartadas'}
-            </button>
-          )}
+            {tabPanel === 'confirmar' && (
+              <>
+                {porConfirmar.length > 0 ? (
+                  <>
+                    <span style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                      Estas mejoras solo se aplican si confirmas que corresponden a tu experiencia real.
+                    </span>
+                    {porConfirmar.map((m) => renderTarjetaPanel(m, true))}
+                  </>
+                ) : (
+                  <div
+                    className="pila"
+                    style={{
+                      gap: 8,
+                      alignItems: 'center',
+                      textAlign: 'center',
+                      padding: '28px 16px',
+                    }}
+                  >
+                    <strong style={{ fontSize: 14 }}>Nada pendiente por confirmar</strong>
+                    <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+                      Todas las verificaciones de experiencia están al día.
+                    </span>
+                  </div>
+                )}
+              </>
+            )}
+
+            {tabPanel === 'aplicadas' && (
+              <>
+                {aplicadasLista.length > 0 ? (
+                  aplicadasLista.map((m) => (
+                    <div
+                      key={m.id}
+                      className="fila"
+                      style={{
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 10,
+                        padding: '10px 14px',
+                        borderRadius: 14,
+                        background: 'var(--match-ok-bg)',
+                        color: 'var(--text-primary)',
+                        fontSize: 13,
+                        fontWeight: 600,
+                      }}
+                    >
+                      <span>✓ {m.seccion}</span>
+                      <button
+                        type="button"
+                        onClick={() => deshacerMejora(m.id)}
+                        style={{
+                          background: 'none',
+                          border: 0,
+                          padding: 0,
+                          fontSize: 12.5,
+                          fontWeight: 700,
+                          color: 'var(--accent)',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Deshacer
+                      </button>
+                    </div>
+                  ))
+                ) : (
+                  <div
+                    className="pila"
+                    style={{
+                      gap: 8,
+                      alignItems: 'center',
+                      textAlign: 'center',
+                      padding: '28px 16px',
+                    }}
+                  >
+                    <strong style={{ fontSize: 14 }}>Aún no has aplicado mejoras</strong>
+                    <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+                      Aplica sugerencias desde la pestaña «Sugerencias» para verlas aquí.
+                    </span>
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </aside>
       </div>
@@ -838,33 +877,99 @@ export default function CV() {
     </div>
   );
 
-  const seleccionadaObj = cvUI.seleccionada ? buscarMejora(cvUI.seleccionada) : null;
-  const poseLumi = seleccionadaObj?.confirmar
-    ? 'alerta'
-    : aplicadasLista.length > 0
-      ? 'celebra'
-      : 'piensa';
-
   return (
     <div className={esPro ? 'panel panel--cv' : 'panel'}>
-      <div className="diag-cabecera animate-fade-up" style={{ flexShrink: 0 }}>
-        <div className="diag-cabecera__lumi">
-          <Lumi pose={poseLumi} alto={56} />
-        </div>
-        <div className="diag-cabecera__texto">
-          <div className="fila" style={{ gap: 8, alignItems: 'center' }}>
-            <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)' }}>
-              Adaptar mi CV
-            </span>
-            <span className="insignia">{nombreRol(rol)}</span>
-          </div>
-          <h1 className="display display--pag" style={{ margin: 0, fontSize: 'clamp(22px, 2.4vw, 30px)' }}>
-            Editor de CV para {nombreRol(rol)}
+      {/* Cabecera unificada del editor (título + rol + controles de vista y exportación) */}
+      <div className="cv-topbar">
+        <div className="fila" style={{ gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <h1
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: 20,
+              fontWeight: 700,
+              margin: 0,
+              color: 'var(--text-primary)',
+            }}
+          >
+            Editor de CV
           </h1>
-          <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.45, margin: 0 }}>
-            Revisa las sugerencias por sección y aplica solo las que correspondan a tu experiencia real.
-          </p>
+          <span className="insignia">{nombreRol(rol)}</span>
+          {oferta && (
+            <span
+              className="fila"
+              style={{
+                gap: 6,
+                padding: '4px 10px',
+                borderRadius: 'var(--radio-full)',
+                background: 'var(--bg-elevated)',
+                border: '1px solid var(--linea)',
+                fontSize: 12,
+                fontWeight: 600,
+              }}
+            >
+              <span>
+                Oferta: {oferta.puesto} ({oferta.empresa})
+              </span>
+              <button
+                type="button"
+                onClick={quitarOfertaParam}
+                aria-label="Quitar oferta de referencia"
+                style={{
+                  background: 'none',
+                  border: 0,
+                  padding: 0,
+                  color: 'var(--text-secondary)',
+                  fontSize: 14,
+                  lineHeight: 1,
+                  cursor: 'pointer',
+                }}
+              >
+                ×
+              </button>
+            </span>
+          )}
         </div>
+
+        {esPro && (
+          <div className="fila" style={{ gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            <div className="cv-selector-vistas">
+              <button
+                type="button"
+                aria-pressed={cvUI.vista === 'mejoras'}
+                className={`cv-btn-vista${cvUI.vista === 'mejoras' ? ' cv-btn-vista--activo' : ''}`}
+                onClick={() => setCvUI({ vista: 'mejoras' })}
+              >
+                Con mejoras
+              </button>
+              <button
+                type="button"
+                aria-pressed={cvUI.vista === 'original'}
+                className={`cv-btn-vista${cvUI.vista === 'original' ? ' cv-btn-vista--activo' : ''}`}
+                onClick={() => setCvUI({ vista: 'original', seleccionada: null })}
+              >
+                Original
+              </button>
+            </div>
+
+            <button
+              type="button"
+              className="btn btn--linea"
+              style={{ padding: '7px 14px', fontSize: 13 }}
+              onClick={copiarTexto}
+            >
+              {copiado ? '✓ Copiado' : 'Copiar texto'}
+            </button>
+            {/* Descargar PDF usa la impresión nativa con @media print de cv-documento.css. */}
+            <button
+              type="button"
+              className="btn-noche"
+              style={{ padding: '8px 16px', fontSize: 13 }}
+              onClick={() => window.print()}
+            >
+              Descargar PDF
+            </button>
+          </div>
+        )}
       </div>
 
       {esPro ? (

@@ -49,8 +49,8 @@
 }
 
 .cv-btn-vista.cv-btn-vista--activo {
-  background: var(--accent);
-  color: var(--accent-fg);
+  background: var(--bg-surface);
+  color: var(--text-primary);
   box-shadow: var(--sombra-sm);
 }
 
@@ -129,44 +129,66 @@
   text-transform: uppercase;
 }
 
-/* Resaltados interactivos (tokens de papel definidos en tokens.css) */
+.cv-hoja ul li + li {
+  margin-top: 6px;
+}
+
+/* Resaltados interactivos sutiles con acento izquierdo (tokens de papel en tokens.css) */
 .cv-linea-interactiva {
-  border-radius: 8px;
-  padding: 3px 8px;
-  margin: -3px -8px;
-  transition: filter 0.15s ease, outline-color 0.15s ease;
+  border-radius: 6px;
+  padding: 3px 8px 3px 10px;
+  margin: 0 -8px 0 -4px;
+  border-left: 3px solid transparent;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
   position: relative;
-  display: inline-block;
+  display: block;
   cursor: pointer;
 }
 
 .cv-bloque-interactivo {
-  border-radius: 8px;
-  padding: 6px 8px;
-  margin: 0 -8px;
-  transition: filter 0.15s ease, outline-color 0.15s ease;
+  border-radius: 6px;
+  padding: 6px 10px;
+  margin: 0 -10px;
+  border-left: 3px solid transparent;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
   cursor: pointer;
 }
 
 .cv-lila {
-  background: var(--cv-pendiente);
+  background: color-mix(in srgb, var(--cv-pendiente) 52%, transparent);
+  border-left-color: var(--accent);
   color: #111827;
 }
 
 .cv-coral {
-  background: var(--cv-confirmar);
+  background: color-mix(in srgb, var(--cv-confirmar) 72%, transparent);
+  border-left-color: var(--alerta);
   color: #111827;
 }
 
 .cv-verde {
-  background: var(--cv-aplicada);
+  background: color-mix(in srgb, var(--cv-aplicada) 65%, transparent);
+  border-left-color: var(--dato-4);
   color: #111827;
 }
 
 .cv-lila:hover,
+.cv-lila.cv-seleccionada {
+  background: var(--cv-pendiente);
+}
+
 .cv-coral:hover,
-.cv-verde:hover {
-  filter: brightness(0.97);
+.cv-coral.cv-seleccionada {
+  background: var(--cv-confirmar);
+}
+
+.cv-verde:hover,
+.cv-verde.cv-seleccionada {
+  background: var(--cv-aplicada);
+}
+
+.cv-seleccionada {
+  box-shadow: 0 0 0 1.5px var(--accent);
 }
 
 /* Badge de palabras clave */
@@ -297,6 +319,7 @@
   .app-header,
   .panel > .cabecera,
   .panel > .diag-cabecera,
+  .cv-topbar,
   .cv-controles-barra,
   .cv-panel-sugerencias,
   .cv-tarjeta-mejora,
@@ -330,11 +353,15 @@
     max-width: 100% !important;
   }
 
-  /* Imprimir las líneas resaltadas como texto limpio sin color de fondo */
+  /* Imprimir las líneas resaltadas como texto limpio sin color de fondo ni borde */
   .cv-lila,
   .cv-coral,
   .cv-verde {
     background: transparent !important;
+    border-left-color: transparent !important;
+    box-shadow: none !important;
+    padding-left: 0 !important;
+    margin-left: 0 !important;
     color: inherit !important;
     outline: none !important;
   }
