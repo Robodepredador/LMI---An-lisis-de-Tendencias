@@ -350,7 +350,7 @@
   min-height: 0;
   contain: layout style paint;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--dur-drawer) var(--ease-in-out);
   will-change: transform;
   backface-visibility: hidden;
 }
@@ -1002,8 +1002,19 @@
   display: flex; flex-direction: column; gap: 28px;
   padding: 24px;
 }
+@keyframes modalSalir {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to   { opacity: 0; transform: translateY(10px) scale(0.96); }
+}
+@keyframes backdropSalir {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .modal[open] { animation: scaleIn 0.22s var(--ease-out); }
+  .modal[open] { animation: scaleIn var(--dur-modal) var(--ease-out) both; }
+  .modal[open]::backdrop { animation: fadeInOverlay 0.34s ease both; }
+  .modal.modal--cerrando { animation: modalSalir var(--dur-cierre) var(--ease-in-out) both; }
+  .modal.modal--cerrando::backdrop { animation: backdropSalir var(--dur-cierre) ease both; }
 }
 
 /* Botón que se comporta como enlace de texto: para acciones que abren un
@@ -1906,11 +1917,11 @@
   animation: slideInFromRight 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* ── Menú de perfil y paneles deslizables ── */
+/* ── Menú de perfil, popovers, toasts y paneles deslizables ── */
 @keyframes popoverScaleIn {
   from {
     opacity: 0;
-    transform: translateY(-8px) scale(0.97);
+    transform: translateY(-10px) scale(0.95);
   }
   to {
     opacity: 1;
@@ -1918,12 +1929,54 @@
   }
 }
 
-@keyframes drawerSlideIn {
+@keyframes lumiGloboEntrar {
   from {
-    transform: translateX(100%);
+    opacity: 0;
+    transform: translateY(12px) scale(0.93);
   }
   to {
-    transform: translateX(0);
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toastCentroEntrar {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 18px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@keyframes drawerSlideIn {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes drawerSlideOut {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+@keyframes drawerContenidoEntrar {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -1934,6 +1987,29 @@
   to {
     opacity: 1;
   }
+}
+
+@keyframes fadeOutOverlay {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.popover-abajo {
+  transform-origin: top right;
+  animation: popoverScaleIn var(--dur-popover) var(--ease-out) both;
+}
+
+.lumi-globo {
+  transform-origin: bottom right;
+  animation: lumiGloboEntrar 0.36s var(--ease-out) both;
+}
+
+.toast-centro {
+  animation: toastCentroEntrar 0.38s var(--ease-out) both;
 }
 
 @keyframes fadeInResena {
@@ -1993,14 +2069,33 @@
 }
 
 .ruta-overlay {
-  animation: fadeInOverlay 0.2s ease both;
+  backdrop-filter: blur(3px);
+  animation: fadeInOverlay 0.34s ease both;
+}
+.ruta-overlay--cerrando {
+  animation: fadeOutOverlay var(--dur-cierre) ease both;
+  pointer-events: none;
 }
 .ruta-drawer {
-  animation: drawerSlideIn 0.25s var(--ease-out) both;
+  will-change: transform;
+  animation: drawerSlideIn var(--dur-drawer) var(--ease-in-out) both;
+}
+.ruta-drawer--cerrando {
+  animation: drawerSlideOut var(--dur-cierre) var(--ease-in-out) both;
+  pointer-events: none;
+}
+.ruta-drawer__contenido {
+  animation: drawerContenidoEntrar 0.42s var(--ease-out) 0.08s both;
 }
 @media (prefers-reduced-motion: reduce) {
   .ruta-overlay,
-  .ruta-drawer {
+  .ruta-overlay--cerrando,
+  .ruta-drawer,
+  .ruta-drawer--cerrando,
+  .ruta-drawer__contenido,
+  .popover-abajo,
+  .lumi-globo,
+  .toast-centro {
     animation: none;
   }
 }

@@ -99,10 +99,35 @@ export default function MenuPerfil() {
 
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [drawerActivo, setDrawerActivo] = useState(null); // 'perfil' | 'pagos' | 'consumo' | null
+  const [cerrandoDrawer, setCerrandoDrawer] = useState(false);
   const [tema, setTema] = useState(leerTema);
 
   const botonRef = useRef(null);
   const menuRef = useRef(null);
+  const cierreDrawerRef = useRef(null);
+
+  useEffect(() => () => clearTimeout(cierreDrawerRef.current), []);
+
+  const abrirDrawer = (cual) => {
+    clearTimeout(cierreDrawerRef.current);
+    setCerrandoDrawer(false);
+    setDrawerActivo(cual);
+  };
+
+  const cerrarDrawer = () => {
+    if (!drawerActivo || cerrandoDrawer) return;
+    const sinAnim = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (sinAnim) {
+      setDrawerActivo(null);
+      return;
+    }
+    setCerrandoDrawer(true);
+    clearTimeout(cierreDrawerRef.current);
+    cierreDrawerRef.current = setTimeout(() => {
+      setDrawerActivo(null);
+      setCerrandoDrawer(false);
+    }, 280);
+  };
 
   // Estados del formulario "Editar perfil"
   const [nombre, setNombre] = useState('');
@@ -151,7 +176,17 @@ export default function MenuPerfil() {
     const alEsc = (e) => {
       if (e.key === 'Escape') {
         if (drawerActivo) {
-          setDrawerActivo(null); // Solo cierra el drawer, el popover sigue abierto
+          const sinAnim = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+          if (sinAnim) {
+            setDrawerActivo(null);
+          } else {
+            setCerrandoDrawer(true);
+            clearTimeout(cierreDrawerRef.current);
+            cierreDrawerRef.current = setTimeout(() => {
+              setDrawerActivo(null);
+              setCerrandoDrawer(false);
+            }, 280);
+          }
         } else {
           setMenuAbierto(false);
         }
@@ -257,6 +292,7 @@ export default function MenuPerfil() {
       {menuAbierto && (
         <div
           ref={menuRef}
+          className="popover-abajo"
           style={{
             position: 'absolute',
             top: 'calc(100% + 10px)',
@@ -266,12 +302,11 @@ export default function MenuPerfil() {
             background: 'var(--bg-elevated)',
             border: '1px solid var(--linea)',
             borderRadius: 22,
-            boxShadow: '0 18px 46px -6px rgba(15, 23, 42, 0.18), 0 6px 18px rgba(15, 23, 42, 0.08)',
+            boxShadow: 'var(--sombra-modal)',
             padding: '18px 16px',
             display: 'flex',
             flexDirection: 'column',
             gap: 14,
-            animation: 'popoverScaleIn 0.18s cubic-bezier(0.16, 1, 0.3, 1)',
           }}
         >
           {/* Cabecera del usuario: Avatar grande + Nombre + Correo/Rol */}
@@ -405,7 +440,7 @@ export default function MenuPerfil() {
             {/* Opción 1: Editar perfil */}
             <button
               type="button"
-              onClick={() => setDrawerActivo('perfil')}
+              onClick={() => abrirDrawer('perfil')}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -432,7 +467,7 @@ export default function MenuPerfil() {
             {/* Opción 2: Pagos */}
             <button
               type="button"
-              onClick={() => setDrawerActivo('pagos')}
+              onClick={() => abrirDrawer('pagos')}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -462,7 +497,7 @@ export default function MenuPerfil() {
             {/* Opción 3: Consumo */}
             <button
               type="button"
-              onClick={() => setDrawerActivo('consumo')}
+              onClick={() => abrirDrawer('consumo')}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -614,19 +649,19 @@ export default function MenuPerfil() {
         <>
           {/* Backdrop con desenfoque suave */}
           <div
-            onClick={() => setDrawerActivo(null)}
+            className={`ruta-overlay${cerrandoDrawer ? ' ruta-overlay--cerrando' : ''}`}
+            onClick={cerrarDrawer}
             style={{
               position: 'fixed',
               inset: 0,
               background: 'var(--bg-overlay)',
-              backdropFilter: 'blur(2px)',
               zIndex: 9990,
-              animation: 'fadeInOverlay 0.2s ease-out',
             }}
           />
 
           {/* Panel deslizante */}
           <aside
+            className={`ruta-drawer${cerrandoDrawer ? ' ruta-drawer--cerrando' : ''}`}
             style={{
               position: 'fixed',
               top: 0,
@@ -636,10 +671,9 @@ export default function MenuPerfil() {
               maxWidth: '92vw',
               zIndex: 9999,
               background: 'var(--bg-elevated)',
-              boxShadow: '-12px 0 40px rgba(15, 23, 42, 0.2)',
+              boxShadow: 'var(--sombra-modal)',
               display: 'flex',
               flexDirection: 'column',
-              animation: 'drawerSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
             }}
           >
             {/* ══════════════════════════════════════════════════════════
@@ -666,7 +700,7 @@ export default function MenuPerfil() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => setDrawerActivo(null)}
+                    onClick={cerrarDrawer}
                     style={{
                       background: 'var(--bg-surface)',
                       border: '1px solid var(--linea)',
@@ -859,7 +893,7 @@ export default function MenuPerfil() {
                 >
                   <button
                     type="button"
-                    onClick={() => setDrawerActivo(null)}
+                    onClick={cerrarDrawer}
                     style={{
                       padding: '11px 20px',
                       borderRadius: 999,
@@ -920,7 +954,7 @@ export default function MenuPerfil() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => setDrawerActivo(null)}
+                    onClick={cerrarDrawer}
                     style={{
                       background: 'var(--bg-surface)',
                       border: '1px solid var(--linea)',
@@ -1064,7 +1098,7 @@ export default function MenuPerfil() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => setDrawerActivo(null)}
+                    onClick={cerrarDrawer}
                     style={{
                       background: 'var(--bg-surface)',
                       border: '1px solid var(--linea)',

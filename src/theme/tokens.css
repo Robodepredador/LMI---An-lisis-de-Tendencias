@@ -123,8 +123,13 @@
   --nav-h: 76px;
 
   /* ── Movimiento ── */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --duration: 200ms;
+  --ease-out:    cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration:    260ms;
+  --dur-popover: 320ms;
+  --dur-modal:   380ms;
+  --dur-drawer:  420ms;
+  --dur-cierre:  280ms;
 }
 
 

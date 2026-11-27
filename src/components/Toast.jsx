@@ -3,7 +3,7 @@ export default function Toast({ texto }) {
   return (
     <div
       role="status"
-      className="animate-fade-up"
+      className="toast-centro"
       style={{
         position: 'fixed',
         left: '50%',

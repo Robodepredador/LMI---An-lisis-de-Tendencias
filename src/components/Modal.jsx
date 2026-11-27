@@ -5,12 +5,32 @@ import { useEffect, useRef } from 'react';
 // a mano es la vía rápida a un diálogo inaccesible.
 export default function Modal({ abierto, onCerrar, titulo, cabecera, ancho, children }) {
   const ref = useRef(null);
+  const cierreRef = useRef(null);
 
   useEffect(() => {
     const d = ref.current;
-    if (!d) return;
-    if (abierto && !d.open) d.showModal();
-    if (!abierto && d.open) d.close();
+    if (!d) return undefined;
+    clearTimeout(cierreRef.current);
+
+    if (abierto) {
+      d.classList.remove('modal--cerrando');
+      if (!d.open) d.showModal();
+      return undefined;
+    }
+
+    if (d.open) {
+      const sinAnim = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (sinAnim) {
+        d.close();
+        return undefined;
+      }
+      d.classList.add('modal--cerrando');
+      cierreRef.current = setTimeout(() => {
+        d.classList.remove('modal--cerrando');
+        if (d.open) d.close();
+      }, 280);
+    }
+    return () => clearTimeout(cierreRef.current);
   }, [abierto]);
 
   return (
@@ -18,7 +38,13 @@ export default function Modal({ abierto, onCerrar, titulo, cabecera, ancho, chil
       ref={ref}
       className="modal"
       aria-labelledby="modal-titulo"
-      onClose={onCerrar}
+      onCancel={(e) => {
+        e.preventDefault();
+        onCerrar();
+      }}
+      onClose={() => {
+        if (abierto) onCerrar();
+      }}
       // Clic en el backdrop: el evento llega al propio <dialog>, no a su contenido.
       onClick={(e) => { if (e.target === ref.current) onCerrar(); }}
     >

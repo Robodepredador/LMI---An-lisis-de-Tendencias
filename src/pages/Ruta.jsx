@@ -351,21 +351,39 @@ export default function Ruta() {
   const [panel, setPanel] = useState(() =>
     esPro && listo && skillParamValida ? { tipo: 'skill', k: skillParam } : null,
   );
+  const [cerrandoPanel, setCerrandoPanel] = useState(false);
 
   const drawerRef = useRef(null);
   const openerRef = useRef(null);
+  const cierreTimerRef = useRef(null);
   const { texto: toast, avisar } = useToast();
+
+  useEffect(() => () => clearTimeout(cierreTimerRef.current), []);
 
   const abrirPanel = (nuevo, origen = null) => {
     if (!esPro) return;
+    clearTimeout(cierreTimerRef.current);
+    setCerrandoPanel(false);
     openerRef.current = origen;
     setPanel(nuevo);
     marcarPaso('ruta');
   };
 
   const cerrarPanel = () => {
-    setPanel(null);
-    requestAnimationFrame(() => openerRef.current?.focus?.());
+    if (!panel || cerrandoPanel) return;
+    const sinAnim = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (sinAnim) {
+      setPanel(null);
+      requestAnimationFrame(() => openerRef.current?.focus?.());
+      return;
+    }
+    setCerrandoPanel(true);
+    clearTimeout(cierreTimerRef.current);
+    cierreTimerRef.current = setTimeout(() => {
+      setPanel(null);
+      setCerrandoPanel(false);
+      requestAnimationFrame(() => openerRef.current?.focus?.());
+    }, 280);
   };
 
   // Marcar paso si se abrió por deep link (?skill=Docker)
@@ -380,8 +398,19 @@ export default function Ruta() {
     const onKey = (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        setPanel(null);
-        requestAnimationFrame(() => openerRef.current?.focus?.());
+        const sinAnim = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        if (sinAnim) {
+          setPanel(null);
+          requestAnimationFrame(() => openerRef.current?.focus?.());
+        } else {
+          setCerrandoPanel(true);
+          clearTimeout(cierreTimerRef.current);
+          cierreTimerRef.current = setTimeout(() => {
+            setPanel(null);
+            setCerrandoPanel(false);
+            requestAnimationFrame(() => openerRef.current?.focus?.());
+          }, 280);
+        }
         return;
       }
       if (e.key === 'Tab' && drawerRef.current) {
@@ -1264,7 +1293,7 @@ export default function Ruta() {
       {esPro && panel && (
         <>
           <div
-            className="ruta-overlay"
+            className={`ruta-overlay${cerrandoPanel ? ' ruta-overlay--cerrando' : ''}`}
             onClick={cerrarPanel}
             aria-hidden="true"
             style={{
@@ -1276,7 +1305,7 @@ export default function Ruta() {
           />
           <aside
             ref={drawerRef}
-            className="ruta-drawer"
+            className={`ruta-drawer${cerrandoPanel ? ' ruta-drawer--cerrando' : ''}`}
             tabIndex={-1}
             role="dialog"
             aria-modal="true"
@@ -1317,7 +1346,12 @@ export default function Ruta() {
             >
               ✕
             </button>
-            {renderDrawerContenido()}
+            <div
+              key={`${panel.tipo}-${panel.k || panel.id || 'nivel'}`}
+              className="ruta-drawer__contenido"
+            >
+              {renderDrawerContenido()}
+            </div>
           </aside>
         </>
       )}

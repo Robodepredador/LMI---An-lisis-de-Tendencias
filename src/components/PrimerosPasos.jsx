@@ -89,7 +89,7 @@ export default function PrimerosPasos() {
           aria-hidden="true"
           style={{
             transform: abierto ? 'rotate(180deg)' : 'none',
-            transition: 'transform var(--duration) var(--ease-out)',
+            transition: 'transform var(--dur-popover) var(--ease-out)',
           }}
         >
           <polyline points="6 9 12 15 18 9" />
@@ -98,7 +98,7 @@ export default function PrimerosPasos() {
 
       {abierto && (
         <div
-          className="pila animate-fade"
+          className="pila popover-abajo"
           style={{
             position: 'absolute',
             top: 'calc(100% + 8px)',

@@ -197,7 +197,7 @@ function LumiCompanero() {
       {abierto && (
         <div
           key={pathname}
-          className="pila animate-fade-up"
+          className="pila lumi-globo"
           style={{
             pointerEvents: 'auto',
             width: 264,
