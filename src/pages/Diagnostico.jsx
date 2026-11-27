@@ -12,6 +12,7 @@ import {
   CV_FRANK_RAW, DOCKER_DUDA, SKILLS_DETECTADAS, SKILLS_SUGERIDAS,
 } from '../data/cv_frank.js';
 import { calc, camino, totalDe } from '../lib/mercado.js';
+import { datosCatalogoRol, esRolMotor, resumenCatalogo, rolesAgrupadosPorArea } from '../lib/catalogo_rol.js';
 import StepperDiagnostico from '../components/StepperDiagnostico.jsx';
 import '../theme/cv-documento.css';
 
@@ -151,16 +152,36 @@ export default function Diagnostico() {
   const diagnostico = useApp((s) => s.diagnostico);
   const diag = useApp((s) => s.diag);
   const setDiag = useApp((s) => s.setDiag);
-  const guardarPerfilMotor = useApp((s) => s.guardarPerfilMotor);
-  const guardarDiagnostico = useApp((s) => s.guardarDiagnostico);
+  const guardarBusquedaActual = useApp((s) => s.guardarBusquedaActual);
   const marcarPaso = useApp((s) => s.marcarPaso);
   const puedeDiagnosticar = useApp((s) => s.puedeDiagnosticar);
   const abrirPaywall = useApp((s) => s.abrirPaywall);
 
-  const rehacer = params.get('rehacer') === '1';
+  const nuevoObjetivo = params.get('nuevo') === '1';
+  const rehacer = params.get('rehacer') === '1' || nuevoObjetivo;
   const demoParam = params.get('demo') === '1';
   const fuenteParam = params.get('fuente');
-  const rol = perfilGuardado?.rolObjetivo ?? ROLES_MOTOR[0];
+
+  const [rolElegido, setRolElegido] = useState(
+    () => (nuevoObjetivo ? ROLES_MOTOR[0] : (perfilGuardado?.rolObjetivo ?? ROLES_MOTOR[0])),
+  );
+  const [modoManual, setModoManual] = useState(false);
+  const [buscadorRol, setBuscadorRol] = useState('');
+  const [skillsManuales, setSkillsManuales] = useState([]);
+  const [selectorRolAbierto, setSelectorRolAbierto] = useState(false);
+
+  const rol = rolElegido || ROLES_MOTOR[0];
+  const areasRoles = rolesAgrupadosPorArea();
+  const filtroNorm = buscadorRol.trim().toLowerCase();
+  const areasFiltradas = areasRoles
+    .map((g) => ({
+      ...g,
+      roles: filtroNorm
+        ? g.roles.filter((r) => r.nombre.toLowerCase().includes(filtroNorm) || g.area.toLowerCase().includes(filtroNorm))
+        : g.roles,
+    }))
+    .filter((g) => g.roles.length > 0);
+  const datosRolActual = datosCatalogoRol(rol, Array.isArray(diag.ciudades) ? diag.ciudades : CIUDADES_DEFECTO);
 
   const [arrastrando, setArrastrando] = useState(false);
   const archivoRef = useRef(null);
@@ -206,7 +227,15 @@ export default function Diagnostico() {
       return;
     }
     if (actual.fase === 'escaneando' || (rehacer && actual.fase === 'resultado')) {
-      actualizar({ fase: 'subir', progreso: 0, error: '', fuenteAbierta: null });
+      actualizar({
+        fase: 'subir',
+        progreso: 0,
+        error: '',
+        fuenteAbierta: null,
+        removidas: [],
+        extra: [],
+        dockerResp: null,
+      });
     }
   }, [rehacer, fuenteParam, ir]);
 
@@ -284,6 +313,9 @@ export default function Diagnostico() {
       progreso: 0,
       error: '',
       fuenteAbierta: null,
+      removidas: [],
+      extra: [],
+      dockerResp: null,
     });
 
     if (menosMovimiento) {
@@ -293,6 +325,7 @@ export default function Diagnostico() {
           progreso: 1,
           detectadas: SKILLS_DETECTADAS,
           removidas: [],
+          extra: [],
           dockerResp: null,
           fuenteAbierta: null,
         });
@@ -311,6 +344,7 @@ export default function Diagnostico() {
             fase: 'revisar',
             detectadas: SKILLS_DETECTADAS,
             removidas: [],
+            extra: [],
             dockerResp: null,
             fuenteAbierta: null,
           });
@@ -386,19 +420,30 @@ export default function Diagnostico() {
     });
   };
 
-  const confirmarDiagnostico = () => {
+  const confirmarDiagnostico = (opts = {}) => {
+    const manual = Boolean(opts.manual);
     if (!ciudadesSeleccionadas.length) return;
-    const finales = Array.from(
-      new Set([
-        ...detectadasRevisar.map((d) => d.k).filter((k) => !diag.removidas.includes(k)),
-        ...(diag.dockerResp === 'si' ? ['Docker'] : []),
-        ...diag.extra,
-      ]),
-    );
 
-    guardarPerfilMotor({
-      modoEntrada: 'cv',
-      cvParseado: diag.archivo || 'CV - Frank Li.pdf',
+    // Cierra el bypass del cupo mensual gratuito (por ejemplo al entrar vía ?fuente=X)
+    if (!puedeDiagnosticar()) {
+      abrirPaywall('diagnostico', '/diagnostico/resultado');
+      ir('/diagnostico/resultado', { replace: true });
+      return;
+    }
+
+    const finales = manual
+      ? Array.from(new Set(skillsManuales))
+      : Array.from(
+        new Set([
+          ...detectadasRevisar.map((d) => d.k).filter((k) => !diag.removidas.includes(k)),
+          ...(diag.dockerResp === 'si' ? ['Docker'] : []),
+          ...diag.extra,
+        ]),
+      );
+
+    const nuevoPerfil = {
+      modoEntrada: manual ? 'manual' : 'cv',
+      cvParseado: manual ? '' : (diag.archivo || 'CV - Frank Li.pdf'),
       skills: finales,
       carrera: usuario?.carrera ?? 'Ingeniería de Sistemas de Información',
       universidad: usuario?.universidad ?? 'Universidad San Ignacio de Loyola (USIL)',
@@ -407,27 +452,47 @@ export default function Diagnostico() {
       ciudades: ciudadesSeleccionadas,
       tiempoSemanal: perfilGuardado?.tiempoSemanal ?? 6,
       presupuesto: perfilGuardado?.presupuesto ?? 0,
-    });
+    };
 
-    const c = calc(rol, finales, ciudadesSeleccionadas);
-    guardarDiagnostico({
-      fecha: Date.now(),
-      rol,
-      ciudades: ciudadesSeleccionadas,
-      pctHoy: c.pct,
-      nHoy: c.N,
-      total: c.T,
-      sueldo: c.sueldo,
-      camino: camino(rol, finales, ciudadesSeleccionadas).map((p) => ({
-        skill: p.skill,
-        gana: p.gana,
-        pct: p.pct,
-        par: p.par,
-      })),
+    const motorCompleto = esRolMotor(rol);
+    const c = motorCompleto ? calc(rol, finales, ciudadesSeleccionadas) : null;
+    const rc = !motorCompleto ? resumenCatalogo(rol, finales, ciudadesSeleccionadas) : null;
+
+    const nuevoDiag = motorCompleto
+      ? {
+        fecha: Date.now(),
+        rol,
+        ciudades: ciudadesSeleccionadas,
+        pctHoy: c.pct,
+        nHoy: c.N,
+        total: c.T,
+        sueldo: c.sueldo,
+        camino: camino(rol, finales, ciudadesSeleccionadas).map((p) => ({
+          skill: p.skill,
+          gana: p.gana,
+          pct: p.pct,
+          par: p.par,
+        })),
+      }
+      : {
+        fecha: Date.now(),
+        rol,
+        ciudades: ciudadesSeleccionadas,
+        pctHoy: rc.pct,
+        nHoy: rc.tiene.length,
+        total: rc.totalOfertas,
+        sueldo: rc.salario?.med ?? 0,
+        camino: [],
+      };
+
+    guardarBusquedaActual({
+      nueva: nuevoObjetivo || manual,
+      perfil: nuevoPerfil,
+      diagnostico: nuevoDiag,
+      consumirCupo: true,
     });
 
     marcarPaso('cv');
-    setDiag({ fase: 'resultado' });
     ir('/diagnostico/resultado', { replace: true });
   };
 
@@ -587,6 +652,177 @@ export default function Diagnostico() {
             >
               Probar con el CV de ejemplo de Frank
             </button>
+          </div>
+
+          {/* Camino alternativo: elegir cualquiera de los 35 roles del catálogo sin subir CV */}
+          <div
+            className="pila"
+            style={{
+              gap: 14,
+              padding: 20,
+              borderRadius: 20,
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--linea)',
+              boxShadow: 'var(--sombra-sm)',
+            }}
+          >
+            <div className="fila" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+              <div className="pila" style={{ gap: 3 }}>
+                <strong style={{ fontSize: 15 }}>¿Quieres probar otra carrera o puesto sin subir CV?</strong>
+                <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+                  Elige entre 35 roles de 8 áreas (Marketing, Finanzas, Datos, Sistemas, Administración y más).
+                </span>
+              </div>
+              <button
+                type="button"
+                className="btn btn--linea"
+                style={{ padding: '8px 16px', fontSize: 13 }}
+                onClick={() => setModoManual((v) => !v)}
+              >
+                {modoManual ? 'Ocultar selector' : 'Elegir rol manualmente'}
+              </button>
+            </div>
+
+            {modoManual && (
+              <div className="pila animate-fade" style={{ gap: 16, paddingTop: 6, borderTop: '1px solid var(--linea)' }}>
+                <div className="pila" style={{ gap: 8 }}>
+                  <input
+                    type="search"
+                    value={buscadorRol}
+                    onChange={(e) => setBuscadorRol(e.target.value)}
+                    placeholder="Buscar puesto o área (ej. Marketing, Community Manager, Datos, Finanzas)..."
+                    style={{
+                      width: '100%',
+                      padding: '10px 14px',
+                      borderRadius: 12,
+                      border: '1px solid var(--borde-campo)',
+                      background: 'var(--bg-page)',
+                      color: 'var(--text-primary)',
+                      fontSize: 14,
+                    }}
+                  />
+
+                  <div className="pila" style={{ gap: 10, maxHeight: 220, overflowY: 'auto', paddingRight: 4 }}>
+                    {areasFiltradas.map((g) => (
+                      <div key={g.area} className="pila" style={{ gap: 6 }}>
+                        <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-secondary)' }}>
+                          {g.area}
+                        </span>
+                        <div className="fila" style={{ gap: 6 }}>
+                          {g.roles.map((r) => {
+                            const activo = rol === r.id;
+                            return (
+                              <button
+                                key={r.id}
+                                type="button"
+                                aria-pressed={activo}
+                                onClick={() => {
+                                  setRolElegido(r.id);
+                                  setSkillsManuales([]);
+                                }}
+                                style={{
+                                  padding: '6px 12px',
+                                  borderRadius: 'var(--radio-full)',
+                                  fontSize: 12.5,
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                  border: activo ? '1.5px solid var(--accent)' : '1px solid var(--linea)',
+                                  background: activo ? 'var(--accent)' : 'var(--bg-elevated)',
+                                  color: activo ? 'var(--accent-fg)' : 'var(--text-primary)',
+                                }}
+                              >
+                                {r.nombre}
+                                {r.completo ? ' ★' : ''}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                    ★ Roles con cobertura completa (avisos detallados, ruta y editor de CV). Los demás usan datos de mercado, habilidades y cursos del catálogo.
+                  </span>
+                </div>
+
+                {datosRolActual && (
+                  <div className="pila" style={{ gap: 8 }}>
+                    <strong style={{ fontSize: 13.5 }}>
+                      Marca las habilidades que ya manejas para {datosRolActual.nombre}
+                    </strong>
+                    <div className="fila" style={{ gap: 6 }}>
+                      {datosRolActual.habilidades.map((h) => {
+                        const on = skillsManuales.includes(h.k);
+                        return (
+                          <button
+                            key={h.k}
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => setSkillsManuales((prev) => (
+                              prev.includes(h.k) ? prev.filter((x) => x !== h.k) : [...prev, h.k]
+                            ))}
+                            style={{
+                              padding: '6px 12px',
+                              borderRadius: 'var(--radio-full)',
+                              fontSize: 12.5,
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              border: on ? '0' : '1px solid var(--borde-campo)',
+                              background: on ? 'var(--resalte)' : 'var(--bg-surface)',
+                              color: on ? 'var(--resalte-fg)' : 'var(--text-primary)',
+                            }}
+                          >
+                            {on ? '✓ ' : '+ '}{h.k} ({h.pct}%)
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className="pila" style={{ gap: 8 }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)' }}>
+                    Ciudades donde buscas
+                  </span>
+                  <div className="fila" style={{ gap: 8 }}>
+                    {CIUDADES_DIAG.map((c) => {
+                      const on = ciudadesSeleccionadas.includes(c);
+                      const nCiudad = totalDe(rol, [c]);
+                      return (
+                        <button
+                          key={c}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => alternarCiudad(c)}
+                          style={{
+                            padding: '7px 13px',
+                            borderRadius: 'var(--radio-full)',
+                            fontSize: 12.5,
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            border: on ? '1px solid var(--accent)' : '1px solid var(--linea)',
+                            background: on ? 'var(--accent)' : 'var(--bg-elevated)',
+                            color: on ? 'var(--accent-fg)' : 'var(--text-primary)',
+                          }}
+                        >
+                          {c} ({nCiudad.toLocaleString('es-PE')})
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="btn btn--acento"
+                  style={{ alignSelf: 'flex-start' }}
+                  disabled={ciudadesSeleccionadas.length === 0}
+                  onClick={() => confirmarDiagnostico({ manual: true })}
+                >
+                  Crear objetivo para {nombreRol(rol)} →
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -951,7 +1187,11 @@ export default function Diagnostico() {
                 <div className="pila" style={{ gap: 4, flex: 1, minWidth: 160 }}>
                   <strong style={{ fontSize: 16 }}>{nombreRol(rol)}</strong>
                   <span style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                    Spring Boot, APIs REST y SQL pesan más en tus proyectos
+                    {rol === 'desarrollador-backend-jr'
+                      ? 'Spring Boot, APIs REST y SQL pesan más en tus proyectos'
+                      : esRolMotor(rol)
+                        ? 'Rol con avisos detallados, ruta paso a paso y adaptador de CV'
+                        : 'Rol del catálogo general (datos de mercado, habilidades y cursos)'}
                   </span>
                 </div>
                 <span
@@ -965,12 +1205,12 @@ export default function Diagnostico() {
                     flex: 'none',
                   }}
                 >
-                  Sugerido
+                  {rol === 'desarrollador-backend-jr' ? 'Sugerido' : 'Elegido'}
                 </span>
               </div>
               <button
                 type="button"
-                onClick={() => ir('/ruta')}
+                onClick={() => setSelectorRolAbierto((v) => !v)}
                 style={{
                   alignSelf: 'flex-start',
                   background: 'none',
@@ -982,8 +1222,68 @@ export default function Diagnostico() {
                   cursor: 'pointer',
                 }}
               >
-                ¿Te interesa otro rol? Míralo en tu ruta
+                {selectorRolAbierto ? 'Ocultar lista de roles' : '¿Te interesa otro rol? Cámbialo aquí'}
               </button>
+
+              {selectorRolAbierto && (
+                <div
+                  className="pila animate-fade"
+                  style={{
+                    gap: 10,
+                    padding: 12,
+                    borderRadius: 14,
+                    background: 'var(--bg-page)',
+                    border: '1px solid var(--linea)',
+                  }}
+                >
+                  <input
+                    type="search"
+                    value={buscadorRol}
+                    onChange={(e) => setBuscadorRol(e.target.value)}
+                    placeholder="Buscar rol (ej. Marketing, Datos, Frontend)..."
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: 10,
+                      border: '1px solid var(--borde-campo)',
+                      background: 'var(--bg-surface)',
+                      color: 'var(--text-primary)',
+                      fontSize: 13,
+                    }}
+                  />
+                  <div className="pila" style={{ gap: 8, maxHeight: 170, overflowY: 'auto' }}>
+                    {areasFiltradas.map((g) => (
+                      <div key={g.area} className="pila" style={{ gap: 4 }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)' }}>{g.area}</span>
+                        <div className="fila" style={{ gap: 6 }}>
+                          {g.roles.map((r) => (
+                            <button
+                              key={r.id}
+                              type="button"
+                              onClick={() => {
+                                setRolElegido(r.id);
+                                setSelectorRolAbierto(false);
+                              }}
+                              style={{
+                                padding: '5px 10px',
+                                borderRadius: 'var(--radio-full)',
+                                fontSize: 12,
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                                border: rol === r.id ? '1.5px solid var(--accent)' : '1px solid var(--linea)',
+                                background: rol === r.id ? 'var(--accent)' : 'var(--bg-surface)',
+                                color: rol === r.id ? 'var(--accent-fg)' : 'var(--text-primary)',
+                              }}
+                            >
+                              {r.nombre}{r.completo ? ' ★' : ''}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="pila" style={{ gap: 10 }}>
@@ -1023,16 +1323,26 @@ export default function Diagnostico() {
               )}
             </div>
 
-            <button
-              type="button"
-              className={`btn btn--acento btn--grande btn--bloque${ciudadesSeleccionadas.length ? '' : ' btn--apagado'}`}
-              disabled={ciudadesSeleccionadas.length === 0}
-              onClick={confirmarDiagnostico}
-            >
-              {ciudadesSeleccionadas.length > 0
-                ? 'Ver mi diagnóstico →'
-                : 'Elige una ciudad para continuar'}
-            </button>
+            {fuenteParam && !puedeDiagnosticar() ? (
+              <button
+                type="button"
+                className="btn btn--linea btn--grande btn--bloque"
+                onClick={() => ir('/ruta')}
+              >
+                Volver a mi ruta de aprendizaje
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={`btn btn--acento btn--grande btn--bloque${ciudadesSeleccionadas.length ? '' : ' btn--apagado'}`}
+                disabled={ciudadesSeleccionadas.length === 0}
+                onClick={() => confirmarDiagnostico({ manual: false })}
+              >
+                {ciudadesSeleccionadas.length > 0
+                  ? 'Ver mi diagnóstico →'
+                  : 'Elige una ciudad para continuar'}
+              </button>
+            )}
           </div>
         </div>
       )}

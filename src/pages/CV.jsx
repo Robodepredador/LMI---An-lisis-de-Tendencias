@@ -4,10 +4,11 @@
 // - B2: el encabezado del documento siempre viene del CV parseado (Frank), nunca de la sesión.
 
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../store.js';
 import { useMotor } from '../lib/motor.js';
 import { ofertaPorId } from '../lib/mercado.js';
+import { datosCatalogoRol, esRolMotor } from '../lib/catalogo_rol.js';
 import { nombreRol } from '../data/mercado.js';
 import { BloqueoPro, SinDiagnostico } from '../components/mercado.jsx';
 import Toast from '../components/Toast.jsx';
@@ -54,7 +55,7 @@ const recortar = (txt, max = 110) => (txt.length > max ? `${txt.slice(0, max).tr
 
 export default function CV() {
   const [params, setParams] = useSearchParams();
-  const { listo, rol: rolDiagnostico, esPro } = useMotor();
+  const { listo, rol: rolDiagnostico, esPro, perfil, ciudades } = useMotor();
   const cvUI = useApp((s) => s.cvUI);
   const setCvUI = useApp((s) => s.setCvUI);
   const marcarPaso = useApp((s) => s.marcarPaso);
@@ -74,6 +75,117 @@ export default function CV() {
   if (!listo) return <SinDiagnostico eti="Adaptar mi CV" />;
 
   const rol = rolDiagnostico || 'desarrollador-backend-jr';
+
+  // Si el rol está fuera de los 4 del motor (ej. Marketing) o el usuario configuró
+  // su perfil sin subir CV, no mostramos el CV de Frank ni mejoras de Backend:
+  // ofrecemos una guía honesta de palabras clave reales del catálogo para ese rol.
+  if (!esRolMotor(rol) || perfil?.modoEntrada === 'manual') {
+    const datos = datosCatalogoRol(rol, ciudades);
+    const habs = datos?.habilidades ?? [];
+    const copiarKeywords = async () => {
+      try {
+        await navigator.clipboard.writeText(habs.map((h) => `${h.k} (${h.pct}%)`).join('\n'));
+        avisar('Palabras clave copiadas al portapapeles.');
+      } catch {
+        avisar('No se pudo copiar al portapapeles.');
+      }
+    };
+
+    const guiaSinPlantilla = (
+      <div
+        className="pila animate-fade-up"
+        style={{
+          maxWidth: 680,
+          width: '100%',
+          marginInline: 'auto',
+          borderRadius: 24,
+          padding: 32,
+          gap: 18,
+          background: 'var(--bg-surface)',
+          border: '1px solid var(--linea)',
+          boxShadow: 'var(--sombra-panel)',
+        }}
+      >
+        <div className="fila" style={{ gap: 14, alignItems: 'center' }}>
+          <Lumi pose="piensa" alto={64} />
+          <div className="pila" style={{ gap: 4 }}>
+            <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)' }}>
+              Palabras clave para tu CV
+            </span>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700, margin: 0 }}>
+              Qué buscan los avisos de {nombreRol(rol)}
+            </h2>
+          </div>
+        </div>
+
+        <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.55, margin: 0 }}>
+          {!esRolMotor(rol)
+            ? 'El editor interactivo sobre documento aún está disponible solo para los 4 roles de tecnología. Mientras sumamos esta área, usa estas palabras clave reales del mercado para redactar tu CV sin inventar experiencia.'
+            : 'Configuraste este objetivo de forma manual sin subir un archivo PDF. Sube tu CV para activar las sugerencias línea por línea, o usa esta lista de palabras clave del puesto.'}
+        </p>
+
+        {habs.length > 0 && (
+          <div className="pila" style={{ gap: 10 }}>
+            <strong style={{ fontSize: 14 }}>Términos más frecuentes en ofertas activas</strong>
+            <div className="fila" style={{ gap: 8 }}>
+              {habs.map((h) => (
+                <span
+                  key={h.k}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: 'var(--radio-full)',
+                    background: 'var(--bg-elevated)',
+                    border: '1px solid var(--linea)',
+                    fontSize: 13,
+                    fontWeight: 600,
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  {h.k} <span style={{ color: 'var(--accent)', fontWeight: 700 }}>({h.pct}%)</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="fila" style={{ gap: 10, paddingTop: 4 }}>
+          {habs.length > 0 && (
+            <button type="button" className="btn btn--acento" onClick={copiarKeywords}>
+              Copiar palabras clave
+            </button>
+          )}
+          <Link
+            to={`/chat?q=${encodeURIComponent(`¿Cómo debo redactar mi CV para postular a ${nombreRol(rol)}?`)}`}
+            className="btn btn--linea"
+          >
+            Consultar a Lumi sobre mi CV
+          </Link>
+          {esRolMotor(rol) && (
+            <Link to="/diagnostico?rehacer=1" className="btn btn--linea">
+              Subir mi CV en PDF
+            </Link>
+          )}
+        </div>
+      </div>
+    );
+
+    return (
+      <div className="panel" style={{ justifyContent: 'center' }}>
+        {esPro ? (
+          guiaSinPlantilla
+        ) : (
+          <BloqueoPro
+            titulo={`Palabras clave para tu CV de ${nombreRol(rol)}.`}
+            detalle="Consulta qué términos piden las ofertas reales de este puesto."
+            destino="/cv"
+          >
+            {guiaSinPlantilla}
+          </BloqueoPro>
+        )}
+        <Toast texto={toast} />
+      </div>
+    );
+  }
   const ofertaId = params.get('oferta');
   const oferta = ofertaId ? ofertaPorId(ofertaId) : null;
 

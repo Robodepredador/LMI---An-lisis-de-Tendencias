@@ -15,6 +15,7 @@ import { SKILLS_DETECTADAS } from '../data/cv_frank.js';
 import {
   calc, candidatos, enlaceDe, ofertasDe, ordenarOfertas, recursosDe, rutaDe, soles, totalDe,
 } from '../lib/mercado.js';
+import { coincideSkillCatalogo, esRolMotor, resumenCatalogo } from '../lib/catalogo_rol.js';
 import { BloqueoPro, SinDiagnostico } from '../components/mercado.jsx';
 import Toast from '../components/Toast.jsx';
 import { useToast } from '../lib/useToast.js';
@@ -335,15 +336,17 @@ export default function Ruta() {
   const [params] = useSearchParams();
   const { listo, rol, skills, ciudades, esPro, perfil } = useMotor();
   const guardarPerfilMotor = useApp((s) => s.guardarPerfilMotor);
+  const cambiarRolBusqueda = useApp((s) => s.cambiarRolBusqueda);
   const aprendiendo = useApp((s) => s.aprendiendo);
   const alternarAprendiendo = useApp((s) => s.alternarAprendiendo);
   const setOfertasUI = useApp((s) => s.setOfertasUI);
   const marcarPaso = useApp((s) => s.marcarPaso);
 
-  // Las skills con las que entró a la pantalla: marcar una como aprendida la suma
-  // al perfil y deja el nodo en verde en vez de hacerlo desaparecer de golpe.
-  // Al volver a entrar ya no sale como brecha.
-  const [base] = useState(skills);
+  // Las skills con las que entró a la pantalla para el rol actual: marcar una como
+  // aprendida la suma al perfil y deja el nodo en verde en vez de hacerlo desaparecer.
+  // Si el usuario cambia de rol estando en /ruta, toma las skills frescas del nuevo rol.
+  const [baseEstado] = useState(() => ({ rol, skills }));
+  const base = baseEstado.rol === rol ? baseEstado.skills : skills;
 
   const skillParam = params.get('skill');
   const skillParamValida = Boolean(
@@ -437,6 +440,180 @@ export default function Ruta() {
   }, [panel, esPro]);
 
   if (!listo) return <SinDiagnostico eti="Ruta de aprendizaje" />;
+
+  // Roles fuera de los 4 del motor (ej. Marketing, Finanzas): ruta educativa real desde catalogo.json
+  if (!esRolMotor(rol)) {
+    const resCat = resumenCatalogo(rol, skills, ciudades);
+    const habs = resCat.datos?.habilidades ?? [];
+    const alternarSkillCat = (k) => {
+      const ya = coincideSkillCatalogo(k, skills);
+      const nuevas = ya
+        ? skills.filter((x) => !coincideSkillCatalogo(k, [x]))
+        : Array.from(new Set([...skills, k]));
+      guardarPerfilMotor({ skills: nuevas });
+      avisar(ya ? `Quitaste ${k} de tu perfil.` : `Agregaste ${k} a tu perfil.`);
+    };
+
+    const vistaCatalogo = (
+      <div className="pila" style={{ gap: 20 }}>
+        <div
+          className="pila"
+          style={{
+            gap: 10,
+            padding: 20,
+            borderRadius: 20,
+            background: 'var(--bg-surface)',
+            border: '1px solid var(--linea)',
+            boxShadow: 'var(--sombra-sm)',
+          }}
+        >
+          <div className="fila" style={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
+            <strong style={{ fontSize: 16 }}>
+              Cobertura de habilidades clave para {nombreRol(rol)}
+            </strong>
+            <span style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 800, color: 'var(--accent)' }}>
+              {resCat.pct}%
+            </span>
+          </div>
+          <div className="barra" style={{ height: 8 }}>
+            <span style={{ width: `${resCat.pct}%` }} />
+          </div>
+          <span style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+            Cubres {resCat.tiene.length} de {habs.length} habilidades más pedidas en{' '}
+            {resCat.totalOfertas.toLocaleString('es-PE')} ofertas activas ({ciudades.join(' y ')}). Toca
+            cualquier habilidad para marcarla como aprendida.
+          </span>
+        </div>
+
+        <div className="pila" style={{ gap: 10 }}>
+          <strong style={{ fontSize: 15 }}>Habilidades demandadas por el mercado</strong>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+              gap: 12,
+            }}
+          >
+            {habs.map((h) => {
+              const tiene = coincideSkillCatalogo(h.k, skills);
+              return (
+                <button
+                  key={h.k}
+                  type="button"
+                  aria-pressed={tiene}
+                  onClick={() => alternarSkillCat(h.k)}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
+                    textAlign: 'left',
+                    padding: '14px 16px',
+                    borderRadius: 16,
+                    cursor: 'pointer',
+                    background: tiene ? 'var(--match-ok-bg)' : 'var(--bg-surface)',
+                    border: tiene ? '1.5px solid var(--dato-4)' : '1px solid var(--linea)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  <div className="fila" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <strong style={{ fontSize: 14 }}>{h.k}</strong>
+                    <span
+                      style={{
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        padding: '2px 8px',
+                        borderRadius: 'var(--radio-full)',
+                        background: tiene ? 'var(--resalte)' : 'var(--bg-elevated)',
+                        color: tiene ? 'var(--resalte-fg)' : 'var(--accent)',
+                      }}
+                    >
+                      {tiene ? '✓ Lo tienes' : `${h.pct}% avisos`}
+                    </span>
+                  </div>
+                  <div className="barra" style={{ height: 5 }}>
+                    <span style={{ width: `${h.pct}%` }} />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {resCat.cursos.length > 0 && (
+          <div className="pila" style={{ gap: 10 }}>
+            <strong style={{ fontSize: 15 }}>Cursos recomendados del catálogo</strong>
+            <div className="pila" style={{ gap: 8 }}>
+              {resCat.cursos.map((c) => (
+                <div
+                  key={c.id}
+                  className="fila"
+                  style={{
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 12,
+                    padding: '12px 16px',
+                    borderRadius: 14,
+                    background: 'var(--bg-surface)',
+                    border: '1px solid var(--linea)',
+                  }}
+                >
+                  <div className="pila" style={{ gap: 2 }}>
+                    <strong style={{ fontSize: 14 }}>{c.nombre}</strong>
+                    <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                      {c.proveedor}{c.horas ? ` (${c.horas} h)` : ''}
+                    </span>
+                  </div>
+                  <span
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 700,
+                      padding: '4px 10px',
+                      borderRadius: 'var(--radio-full)',
+                      background: 'var(--bg-elevated)',
+                      color: 'var(--accent)',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {c.gratis ? 'Gratis' : (c.costo || 'De pago')}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="fila" style={{ gap: 10 }}>
+          <button
+            type="button"
+            className="btn btn--acento"
+            onClick={() => ir(`/chat?q=${encodeURIComponent(`¿Qué cursos y plan de estudio me recomiendas para ${nombreRol(rol)}?`)}`)}
+          >
+            Pedir plan de estudio a Lumi
+          </button>
+          <Link to="/diagnostico?nuevo=1" className="btn btn--linea">
+            Cambiar de objetivo
+          </Link>
+        </div>
+      </div>
+    );
+
+    return (
+      <div className="panel" style={{ paddingTop: 20, gap: 18 }}>
+        {esPro ? (
+          vistaCatalogo
+        ) : (
+          <BloqueoPro
+            titulo={`Tu plan de habilidades para ${nombreRol(rol)} está listo.`}
+            detalle="Habilidades más pedidas por el mercado y cursos recomendados para cerrar brechas."
+            destino="/ruta"
+          >
+            {vistaCatalogo}
+          </BloqueoPro>
+        )}
+        <Toast texto={toast} />
+      </div>
+    );
+  }
 
   const horasSemana = perfil?.tiempoSemanal ?? 6;
   const tronco = rutaDe(rol, base, ciudades, horasSemana); // 0 a 3 pasos
@@ -928,16 +1105,28 @@ export default function Ruta() {
             </div>
           )}
 
-          <button
-            type="button"
-            className="btn btn--acento"
-            style={{ alignSelf: 'flex-start' }}
-            onClick={() =>
-              ir(`/chat?q=${encodeURIComponent(`¿Qué necesito para pasar a ${rama.nombre}?`)}`)
-            }
-          >
-            Preguntar a Lumi por este rol
-          </button>
+          <div className="fila" style={{ gap: 10, paddingTop: 4 }}>
+            <button
+              type="button"
+              className="btn btn--acento"
+              onClick={() => {
+                cambiarRolBusqueda(rama.id, { crearNueva: esPro });
+                cerrarPanel();
+                avisar(`Ahora trabajas con el objetivo ${rama.nombre}.`);
+              }}
+            >
+              Cambiar mi búsqueda a este rol
+            </button>
+            <button
+              type="button"
+              className="btn btn--linea"
+              onClick={() =>
+                ir(`/chat?q=${encodeURIComponent(`¿Qué necesito para pasar a ${rama.nombre}?`)}`)
+              }
+            >
+              Preguntar a Lumi por este rol
+            </button>
+          </div>
         </div>
       );
     }

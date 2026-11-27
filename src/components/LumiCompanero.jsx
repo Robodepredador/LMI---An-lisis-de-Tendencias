@@ -8,6 +8,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../store.js';
 import { useMotor } from '../lib/motor.js';
 import { calc, ordenarOfertas, rutaDe } from '../lib/mercado.js';
+import { esRolMotor, resumenCatalogo } from '../lib/catalogo_rol.js';
 import { nombreRol } from '../data/mercado.js';
 import Lumi from '../mascota/Lumi.jsx';
 
@@ -22,6 +23,18 @@ function contextoDe(pathname, { listo, rol, skills, ciudades, perfil, diag, cvUI
   }
 
   if (pathname.startsWith('/diagnostico/resultado') && listo) {
+    if (!esRolMotor(rol)) {
+      const rc = resumenCatalogo(rol, skills, ciudades);
+      return {
+        pose: rc.pct >= 50 ? 'celebra' : 'piensa',
+        etiqueta: 'Perfil del catálogo',
+        texto: `Cubres el ${rc.pct}% de las habilidades clave de ${nombreRol(rol)} (${rc.totalOfertas.toLocaleString('es-PE')} ofertas activas).`,
+        accion: {
+          texto: 'Preguntar por este rol',
+          q: `¿Qué habilidades y sueldo tiene ${nombreRol(rol)} en ${ciudades[0] || 'Lima'}?`,
+        },
+      };
+    }
     const hoy = calc(rol, skills, ciudades);
     return {
       pose: hoy.pct >= 50 ? 'celebra' : 'piensa',
@@ -78,6 +91,17 @@ function contextoDe(pathname, { listo, rol, skills, ciudades, perfil, diag, cvUI
         accion: null,
       };
     }
+    if (!esRolMotor(rol)) {
+      return {
+        pose: 'piensa',
+        etiqueta: 'Cobertura de catálogo',
+        texto: `Aún no cargamos avisos individuales para ${nombreRol(rol)}, pero puedo darte datos de demanda y sueldo.`,
+        accion: {
+          texto: 'Consultar sobre este rol',
+          q: `¿Cómo está la demanda de ${nombreRol(rol)} en ${ciudades.join(' y ')}?`,
+        },
+      };
+    }
     const ordenadas = ordenarOfertas(rol, skills, 'brecha');
     const listas = ordenadas.filter((m) => m.faltan.length === 0).length;
     return {
@@ -100,6 +124,21 @@ function contextoDe(pathname, { listo, rol, skills, ciudades, perfil, diag, cvUI
         etiqueta: 'Ruta pendiente',
         texto: 'Sube tu CV para calcular qué te conviene estudiar primero.',
         accion: null,
+      };
+    }
+    if (!esRolMotor(rol)) {
+      const rc = resumenCatalogo(rol, skills, ciudades);
+      const sig = rc.faltan[0];
+      return {
+        pose: sig ? 'piensa' : 'celebra',
+        etiqueta: 'Plan de habilidades',
+        texto: sig
+          ? `${sig.k} aparece en el ${sig.pct}% de los avisos de ${nombreRol(rol)}.`
+          : `Ya marcaste las habilidades principales de ${nombreRol(rol)}.`,
+        accion: {
+          texto: 'Pedir plan a Lumi',
+          q: `¿Qué cursos recomiendas para ${nombreRol(rol)}?`,
+        },
       };
     }
     const paso = rutaDe(rol, skills, ciudades, perfil?.tiempoSemanal ?? 6)[0];

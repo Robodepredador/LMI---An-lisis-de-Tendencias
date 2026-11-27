@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { CUENTAS_DEMO } from './data/demo.js';
-import { CIUDADES_DEFECTO } from './data/mercado.js';
+import { CIUDADES_DEFECTO, CIUDADES_DIAG } from './data/mercado.js';
 
 export const CONSULTAS_GRATIS = 3;
 
@@ -20,14 +20,9 @@ export const CICLOS = ['1ro – 2do', '3ro – 4to', '5to – 6to', '7mo o más'
 const iniciales = (nombre) =>
   nombre.trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
 
-// Lo que una cuenta nueva (o recién reseteada) tiene de la capa de experiencia.
-// Función y no literal para que cada cuenta reciba copias frescas de arrays/objetos.
-const EXPERIENCIA_LIMPIA = () => ({
-  // ── Bienvenida y primeros pasos (§1 y §0 del handoff) ──
-  // `cuenta` nace en true: tener sesión abierta ya es haber creado la cuenta.
-  bienvenidaVista: false,
-  primerosPasos: { cuenta: true, cv: false, oferta: false, ruta: false, adaptar: false },
-
+// Estado limpio aislado por búsqueda (al cambiar o pausar una búsqueda no se
+// pierde `bienvenidaVista` ni `primerosPasos`).
+const ESTADO_BUSQUEDA_LIMPIA = () => ({
   // ── Diagnóstico con escáner (§2) ──
   diag: {
     fase: 'subir',          // 'subir' | 'escaneando' | 'revisar' | 'resultado'
@@ -66,6 +61,46 @@ const EXPERIENCIA_LIMPIA = () => ({
   },
 });
 
+// Lo que una cuenta nueva (o recién reseteada) tiene de la capa de experiencia.
+// Función y no literal para que cada cuenta reciba copias frescas de arrays/objetos.
+const EXPERIENCIA_LIMPIA = () => ({
+  // ── Bienvenida y primeros pasos (§1 y §0 del handoff) ──
+  // `cuenta` nace en true: tener sesión abierta ya es haber creado la cuenta.
+  bienvenidaVista: false,
+  primerosPasos: { cuenta: true, cv: false, oferta: false, ruta: false, adaptar: false },
+  ...ESTADO_BUSQUEDA_LIMPIA(),
+});
+
+// Guarda la búsqueda activa actual dentro del arreglo `busquedas` antes de
+// cambiar a otra o pausarla, para no perder avances ni mezclar estados.
+const volcarActivaEnBusquedas = (s, { pausar = false } = {}) => {
+  const lista = Array.isArray(s.busquedas) ? [...s.busquedas] : [];
+  if (!s.busquedaActivaId && !s.diagnostico) return lista;
+  const rol = s.perfil?.rolObjetivo ?? s.diagnostico?.rol ?? null;
+  if (!rol) return lista;
+  const id = s.busquedaActivaId || `busq-${rol}`;
+  const ahora = Date.now();
+  const idx = lista.findIndex((b) => b.id === id);
+  const entrada = {
+    id,
+    rol,
+    archivo: s.perfil?.cvParseado || '',
+    modo: s.perfil?.modoEntrada || 'cv',
+    creadaEn: idx >= 0 ? lista[idx].creadaEn : ahora,
+    actualizadaEn: ahora,
+    pausada: pausar,
+    perfil: s.perfil,
+    diagnostico: s.diagnostico,
+    diag: s.diag,
+    ofertasUI: s.ofertasUI,
+    aprendiendo: s.aprendiendo,
+    cvUI: s.cvUI,
+  };
+  if (idx >= 0) lista[idx] = entrada;
+  else lista.unshift(entrada);
+  return lista;
+};
+
 const estadoInicial = {
   usuario: null,          // { email, nombre, iniciales, rol, ciclo, carrera, universidad, areas, ciudades, tipo }
   cuentas: {},            // email -> { clave, perfil }  — el "servidor de cuentas" del navegador
@@ -83,6 +118,8 @@ const estadoInicial = {
   perfil: null,           // { modoEntrada, cvParseado, skills[], carrera, universidad, ciclo, rolObjetivo, ciudades[], tiempoSemanal, presupuesto }
   diagnostico: null,      // { fecha, pctHoy, nHoy, total, camino[], rol, ciudades }
   diagnosticosMes: 0,
+  busquedas: [],          // [{ id, rol, archivo, modo, creadaEn, actualizadaEn, pausada, perfil, diagnostico, diag, ofertasUI, aprendiendo, cvUI }]
+  busquedaActivaId: null, // id de la búsqueda activa (null = modo exploración libre)
 
   consultas: [],          // [{ id, pregunta, resultado, ts, costo }]
   hiloActual: null,       // la conversación abierta; null = la próxima pregunta abre una
@@ -118,6 +155,8 @@ const instantanea = (s) => ({
   perfilMotor: s.perfil,
   diagnostico: s.diagnostico,
   diagnosticosMes: s.diagnosticosMes,
+  busquedas: s.busquedas,
+  busquedaActivaId: s.busquedaActivaId,
   bienvenidaVista: s.bienvenidaVista,
   primerosPasos: s.primerosPasos,
   diag: s.diag,
@@ -171,6 +210,8 @@ export const useApp = create(
           docenteOpcion: null,
           diagnostico: null,
           diagnosticosMes: 0,
+          busquedas: [],
+          busquedaActivaId: null,
           ...EXPERIENCIA_LIMPIA(),
         };
         set((s) => ({
@@ -202,6 +243,8 @@ export const useApp = create(
           perfil: cuenta.perfilMotor ?? null,
           diagnostico: cuenta.diagnostico ?? null,
           diagnosticosMes: cuenta.diagnosticosMes ?? 0,
+          busquedas: cuenta.busquedas ?? [],
+          busquedaActivaId: cuenta.busquedaActivaId ?? null,
           bienvenidaVista: cuenta.bienvenidaVista ?? baseExp.bienvenidaVista,
           primerosPasos: cuenta.primerosPasos ?? baseExp.primerosPasos,
           diag: cuenta.diag ?? baseExp.diag,
@@ -237,6 +280,7 @@ export const useApp = create(
         // identidad.
         const g = cuentas[e];
         const baseExp = EXPERIENCIA_LIMPIA();
+        const sinDiagDemo = demo.estado.diagnostico === null;
         const estadoCargar = {
           plan: g?.plan ?? demo.estado.plan,
           usadasMes: g?.usadasMes ?? demo.estado.usadasMes ?? 0,
@@ -245,15 +289,17 @@ export const useApp = create(
           consultas: g?.consultas ?? demo.estado.consultas ?? [],
           tenant: g?.tenant ?? demo.estado.tenant ?? 'LMI-U',
           docenteOpcion: g?.docenteOpcion ?? demo.estado.docenteOpcion ?? null,
-          perfil: demo.estado.diagnostico === null ? null : (g?.perfilMotor ?? demo.estado.perfil ?? null),
-          diagnostico: demo.estado.diagnostico === null ? null : (g?.diagnostico ?? demo.estado.diagnostico ?? null),
-          diagnosticosMes: demo.estado.diagnostico === null ? 0 : (g?.diagnosticosMes ?? demo.estado.diagnosticosMes ?? 0),
+          perfil: sinDiagDemo ? null : (g?.perfilMotor ?? demo.estado.perfil ?? null),
+          diagnostico: sinDiagDemo ? null : (g?.diagnostico ?? demo.estado.diagnostico ?? null),
+          diagnosticosMes: sinDiagDemo ? 0 : (g?.diagnosticosMes ?? demo.estado.diagnosticosMes ?? 0),
+          busquedas: sinDiagDemo ? [] : (g?.busquedas ?? []),
+          busquedaActivaId: sinDiagDemo ? null : (g?.busquedaActivaId ?? null),
           bienvenidaVista: g?.bienvenidaVista ?? demo.estado.bienvenidaVista ?? baseExp.bienvenidaVista,
           primerosPasos: g?.primerosPasos ?? demo.estado.primerosPasos ?? baseExp.primerosPasos,
-          diag: g?.diag ?? demo.estado.diag ?? baseExp.diag,
-          ofertasUI: g?.ofertasUI ?? demo.estado.ofertasUI ?? baseExp.ofertasUI,
-          aprendiendo: g?.aprendiendo ?? demo.estado.aprendiendo ?? baseExp.aprendiendo,
-          cvUI: g?.cvUI ?? demo.estado.cvUI ?? baseExp.cvUI,
+          diag: sinDiagDemo ? baseExp.diag : (g?.diag ?? demo.estado.diag ?? baseExp.diag),
+          ofertasUI: sinDiagDemo ? baseExp.ofertasUI : (g?.ofertasUI ?? demo.estado.ofertasUI ?? baseExp.ofertasUI),
+          aprendiendo: sinDiagDemo ? baseExp.aprendiendo : (g?.aprendiendo ?? demo.estado.aprendiendo ?? baseExp.aprendiendo),
+          cvUI: sinDiagDemo ? baseExp.cvUI : (g?.cvUI ?? demo.estado.cvUI ?? baseExp.cvUI),
         };
 
         set({
@@ -284,12 +330,29 @@ export const useApp = create(
 
       actualizarPerfil: (cambios) =>
         set((s) => {
-          const perfil = { ...s.usuario, ...cambios };
-          const e = perfil.email.trim().toLowerCase();
+          const usuario = { ...s.usuario, ...cambios };
+          const e = usuario.email.trim().toLowerCase();
           const cuenta = s.cuentas[e];
+
+          // Sincronizar ciudades válidas del perfil de cuenta con el motor activo
+          let perfil = s.perfil;
+          let diag = s.diag;
+          let diagnostico = s.diagnostico;
+          if (Array.isArray(cambios.ciudades) && s.perfil) {
+            const validas = cambios.ciudades.filter((c) => CIUDADES_DIAG.includes(c));
+            if (validas.length > 0) {
+              perfil = { ...s.perfil, ciudades: validas };
+              diag = { ...s.diag, ciudades: validas };
+              if (s.diagnostico) diagnostico = { ...s.diagnostico, ciudades: validas };
+            }
+          }
+          const busquedas = volcarActivaEnBusquedas({ ...s, perfil, diag, diagnostico });
+          const next = { usuario, perfil, diag, diagnostico, busquedas };
           return {
-            usuario: perfil,
-            cuentas: cuenta ? { ...s.cuentas, [e]: { ...cuenta, perfil } } : s.cuentas,
+            ...next,
+            cuentas: cuenta
+              ? { ...s.cuentas, [e]: { ...cuenta, perfil: usuario, ...instantanea({ ...s, ...next }) } }
+              : s.cuentas,
           };
         }),
 
@@ -300,12 +363,13 @@ export const useApp = create(
       guardarPerfilMotor: (cambios) =>
         set((s) => {
           const perfil = { ...(s.perfil ?? {}), ...cambios };
+          const busquedas = volcarActivaEnBusquedas({ ...s, perfil });
           const cuentas = { ...s.cuentas };
           if (s.usuario?.email) {
             const e = s.usuario.email.trim().toLowerCase();
-            cuentas[e] = { ...(cuentas[e] || { perfil: s.usuario }), perfilMotor: perfil };
+            cuentas[e] = { ...(cuentas[e] || { perfil: s.usuario }), perfilMotor: perfil, busquedas };
           }
-          return { perfil, cuentas };
+          return { perfil, busquedas, cuentas };
         }),
 
       puedeDiagnosticar: () => {
@@ -322,6 +386,262 @@ export const useApp = create(
             cuentas[e] = { ...(cuentas[e] || { perfil: s.usuario }), diagnostico, diagnosticosMes };
           }
           return { diagnostico, diagnosticosMes, cuentas };
+        }),
+
+      // ── Búsquedas independientes (múltiples objetivos / CVs) ──────
+      // Acción atómica: guarda una instantánea de la búsqueda anterior ANTES de
+      // sustituir `perfil` y `diagnostico`, evitando sobrescribir el objetivo previo.
+      guardarBusquedaActual: ({ nueva = false, perfil: pIn, diagnostico: dIn, consumirCupo = false } = {}) =>
+        set((s) => {
+          const perfil = pIn ?? s.perfil;
+          const diagnostico = dIn ?? s.diagnostico;
+          const rol = perfil?.rolObjetivo ?? diagnostico?.rol ?? null;
+          if (!rol) return {};
+
+          const limpia = ESTADO_BUSQUEDA_LIMPIA();
+          const ahora = Date.now();
+          const diagnosticosMes = consumirCupo && !s.esPro() ? s.diagnosticosMes + 1 : s.diagnosticosMes;
+          const activaPrev = s.busquedas.find((b) => b.id === s.busquedaActivaId) || null;
+          const cambioRol = Boolean(activaPrev && activaPrev.rol !== rol);
+          const cambioArchivo = Boolean(
+            activaPrev && perfil?.cvParseado && activaPrev.archivo && activaPrev.archivo !== perfil.cvParseado,
+          );
+
+          let busquedas;
+          let id;
+          let ofertasUI = s.ofertasUI;
+          let aprendiendo = s.aprendiendo;
+          let cvUI = s.cvUI;
+
+          if (nueva || !activaPrev || cambioRol) {
+            busquedas = volcarActivaEnBusquedas(s);
+            id = crypto.randomUUID();
+            ofertasUI = limpia.ofertasUI;
+            aprendiendo = [];
+            cvUI = limpia.cvUI;
+            busquedas.unshift({
+              id,
+              rol,
+              archivo: perfil?.cvParseado || '',
+              modo: perfil?.modoEntrada || 'cv',
+              creadaEn: ahora,
+              actualizadaEn: ahora,
+              pausada: false,
+              perfil,
+              diagnostico,
+              diag: { ...s.diag, fase: 'resultado' },
+              ofertasUI,
+              aprendiendo,
+              cvUI,
+            });
+          } else {
+            id = activaPrev.id;
+            if (cambioArchivo) cvUI = limpia.cvUI;
+            busquedas = s.busquedas.map((b) => (b.id === id
+              ? {
+                ...b,
+                rol,
+                archivo: perfil?.cvParseado || b.archivo,
+                modo: perfil?.modoEntrada || b.modo,
+                actualizadaEn: ahora,
+                pausada: false,
+                perfil,
+                diagnostico,
+                diag: { ...s.diag, fase: 'resultado' },
+                ofertasUI,
+                aprendiendo,
+                cvUI,
+              }
+              : b));
+          }
+
+          const next = {
+            perfil,
+            diagnostico,
+            diagnosticosMes,
+            diag: { ...s.diag, fase: 'resultado' },
+            ofertasUI,
+            aprendiendo,
+            cvUI,
+            busquedas,
+            busquedaActivaId: id,
+          };
+          const cuentas = { ...s.cuentas };
+          if (s.usuario?.email) {
+            const e = s.usuario.email.trim().toLowerCase();
+            cuentas[e] = { ...(cuentas[e] || { perfil: s.usuario }), ...instantanea({ ...s, ...next }) };
+          }
+          return { ...next, cuentas };
+        }),
+
+      activarBusqueda: (id) =>
+        set((s) => {
+          const volcadas = volcarActivaEnBusquedas(s);
+          const destino = volcadas.find((b) => b.id === id);
+          if (!destino) return {};
+          const limpia = ESTADO_BUSQUEDA_LIMPIA();
+          const busquedas = volcadas.map((b) => (b.id === id ? { ...b, pausada: false, actualizadaEn: Date.now() } : b));
+          const next = {
+            busquedas,
+            busquedaActivaId: destino.id,
+            perfil: destino.perfil ?? null,
+            diagnostico: destino.diagnostico ?? null,
+            diag: destino.diag ?? limpia.diag,
+            ofertasUI: destino.ofertasUI ?? limpia.ofertasUI,
+            aprendiendo: destino.aprendiendo ?? [],
+            cvUI: destino.cvUI ?? limpia.cvUI,
+          };
+          const cuentas = { ...s.cuentas };
+          if (s.usuario?.email) {
+            const e = s.usuario.email.trim().toLowerCase();
+            cuentas[e] = { ...(cuentas[e] || { perfil: s.usuario }), ...instantanea({ ...s, ...next }) };
+          }
+          return { ...next, cuentas };
+        }),
+
+      cambiarRolBusqueda: (nuevoRol, { crearNueva = true } = {}) =>
+        set((s) => {
+          if (!nuevoRol) return {};
+          const limpia = ESTADO_BUSQUEDA_LIMPIA();
+          const ahora = Date.now();
+          const ciudades = s.perfil?.ciudades?.length ? s.perfil.ciudades : CIUDADES_DEFECTO;
+          const perfil = {
+            ...(s.perfil ?? {}),
+            rolObjetivo: nuevoRol,
+            ciudades,
+            skills: s.perfil?.skills ?? [],
+          };
+          const diagnostico = {
+            ...(s.diagnostico ?? {}),
+            fecha: ahora,
+            rol: nuevoRol,
+            ciudades,
+          };
+          const diag = { ...s.diag, fase: 'resultado', ciudades };
+
+          // Si ya existe una búsqueda guardada con ese mismo rol y se pidió crear/cambiar,
+          // la reactivamos con las habilidades actuales o creamos una nueva aislada.
+          const volcadas = volcarActivaEnBusquedas(s);
+          let busquedas;
+          let busquedaActivaId;
+          if (crearNueva || !s.busquedaActivaId) {
+            const existente = volcadas.find((b) => b.rol === nuevoRol);
+            if (existente) {
+              busquedaActivaId = existente.id;
+              busquedas = volcadas.map((b) => (b.id === existente.id
+                ? { ...b, pausada: false, actualizadaEn: ahora, perfil, diagnostico, diag }
+                : b));
+            } else {
+              busquedaActivaId = crypto.randomUUID();
+              busquedas = [
+                {
+                  id: busquedaActivaId,
+                  rol: nuevoRol,
+                  archivo: perfil.cvParseado || '',
+                  modo: perfil.modoEntrada || 'cv',
+                  creadaEn: ahora,
+                  actualizadaEn: ahora,
+                  pausada: false,
+                  perfil,
+                  diagnostico,
+                  diag,
+                  ofertasUI: limpia.ofertasUI,
+                  aprendiendo: [],
+                  cvUI: limpia.cvUI,
+                },
+                ...volcadas,
+              ];
+            }
+          } else {
+            busquedaActivaId = s.busquedaActivaId;
+            busquedas = volcadas.map((b) => (b.id === busquedaActivaId
+              ? {
+                ...b,
+                rol: nuevoRol,
+                actualizadaEn: ahora,
+                pausada: false,
+                perfil,
+                diagnostico,
+                diag,
+                ofertasUI: limpia.ofertasUI,
+                aprendiendo: [],
+                cvUI: limpia.cvUI,
+              }
+              : b));
+          }
+
+          const destino = busquedas.find((b) => b.id === busquedaActivaId);
+          const next = {
+            busquedas,
+            busquedaActivaId,
+            perfil,
+            diagnostico,
+            diag,
+            ofertasUI: destino?.ofertasUI ?? limpia.ofertasUI,
+            aprendiendo: destino?.aprendiendo ?? [],
+            cvUI: destino?.cvUI ?? limpia.cvUI,
+          };
+          const cuentas = { ...s.cuentas };
+          if (s.usuario?.email) {
+            const e = s.usuario.email.trim().toLowerCase();
+            cuentas[e] = { ...(cuentas[e] || { perfil: s.usuario }), ...instantanea({ ...s, ...next }) };
+          }
+          return { ...next, cuentas };
+        }),
+
+      pausarBusqueda: () =>
+        set((s) => {
+          const busquedas = volcarActivaEnBusquedas(s, { pausar: true });
+          const limpia = ESTADO_BUSQUEDA_LIMPIA();
+          const next = {
+            busquedas,
+            busquedaActivaId: null,
+            perfil: null,
+            diagnostico: null,
+            ...limpia,
+          };
+          const cuentas = { ...s.cuentas };
+          if (s.usuario?.email) {
+            const e = s.usuario.email.trim().toLowerCase();
+            cuentas[e] = { ...(cuentas[e] || { perfil: s.usuario }), ...instantanea({ ...s, ...next }) };
+          }
+          return { ...next, cuentas };
+        }),
+
+      eliminarBusqueda: (id) =>
+        set((s) => {
+          const busquedas = (s.busquedas || []).filter((b) => b.id !== id);
+          let next;
+          if (s.busquedaActivaId === id) {
+            const siguiente = busquedas.find((b) => !b.pausada) || null;
+            const limpia = ESTADO_BUSQUEDA_LIMPIA();
+            next = siguiente
+              ? {
+                busquedas,
+                busquedaActivaId: siguiente.id,
+                perfil: siguiente.perfil ?? null,
+                diagnostico: siguiente.diagnostico ?? null,
+                diag: siguiente.diag ?? limpia.diag,
+                ofertasUI: siguiente.ofertasUI ?? limpia.ofertasUI,
+                aprendiendo: siguiente.aprendiendo ?? [],
+                cvUI: siguiente.cvUI ?? limpia.cvUI,
+              }
+              : {
+                busquedas,
+                busquedaActivaId: null,
+                perfil: null,
+                diagnostico: null,
+                ...limpia,
+              };
+          } else {
+            next = { busquedas };
+          }
+          const cuentas = { ...s.cuentas };
+          if (s.usuario?.email) {
+            const e = s.usuario.email.trim().toLowerCase();
+            cuentas[e] = { ...(cuentas[e] || { perfil: s.usuario }), ...instantanea({ ...s, ...next }) };
+          }
+          return { ...next, cuentas };
         }),
 
       // ── Consumo ───────────────────────────────────────────────────
@@ -427,14 +747,24 @@ export const useApp = create(
             plan: 'free',
             consultas: [],
             pagos: [],
+            perfil: null,
             diagnostico: null,
             diagnosticosMes: 0,
+            busquedas: [],
+            busquedaActivaId: null,
             ...EXPERIENCIA_LIMPIA(),
           };
           const cuentas = { ...s.cuentas };
           if (s.usuario?.email) {
             const e = s.usuario.email.trim().toLowerCase();
-            if (cuentas[e]) cuentas[e] = { ...cuentas[e], ...limpio };
+            if (cuentas[e]) {
+              cuentas[e] = {
+                ...cuentas[e],
+                ...limpio,
+                perfil: cuentas[e].perfil,
+                perfilMotor: null,
+              };
+            }
           }
           return {
             ...limpio,
@@ -515,10 +845,9 @@ export const useApp = create(
     }),
     {
       name: 'lmiu',
-      // v3: se fue el plan de créditos. Sin esta migración, un tester que ya
-      // entró abre la app con `plan: 'creditos'` guardado en su navegador y ve
-      // un plan que no existe.
-      version: 3,
+      // v3: se fue el plan de créditos.
+      // v4: soporte de búsquedas independientes (`busquedas[]` + `busquedaActivaId`).
+      version: 4,
       migrate: (persistedState, version) => {
         if (!persistedState) return persistedState;
         const s = { ...persistedState };
@@ -540,6 +869,35 @@ export const useApp = create(
           s.perfil = s.perfil ?? null;
           s.diagnostico = s.diagnostico ?? null;
           s.diagnosticosMes = s.diagnosticosMes ?? 0;
+        }
+
+        if (version < 4) {
+          if (!Array.isArray(s.busquedas)) {
+            const rol = s.perfil?.rolObjetivo ?? s.diagnostico?.rol ?? null;
+            if (s.diagnostico && rol) {
+              const id = `busq-${rol}`;
+              const limpia = ESTADO_BUSQUEDA_LIMPIA();
+              s.busquedas = [{
+                id,
+                rol,
+                archivo: s.perfil?.cvParseado || '',
+                modo: s.perfil?.modoEntrada || 'cv',
+                creadaEn: s.diagnostico.fecha || Date.now(),
+                actualizadaEn: Date.now(),
+                pausada: false,
+                perfil: s.perfil,
+                diagnostico: s.diagnostico,
+                diag: s.diag ?? limpia.diag,
+                ofertasUI: s.ofertasUI ?? limpia.ofertasUI,
+                aprendiendo: s.aprendiendo ?? [],
+                cvUI: s.cvUI ?? limpia.cvUI,
+              }];
+              s.busquedaActivaId = id;
+            } else {
+              s.busquedas = [];
+              s.busquedaActivaId = null;
+            }
+          }
         }
 
         // Diego arranca sin historial propio del plan de créditos.

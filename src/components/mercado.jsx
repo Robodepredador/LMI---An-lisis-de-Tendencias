@@ -5,6 +5,7 @@
 
 import { Link } from 'react-router-dom';
 import { useApp } from '../store.js';
+import { nombreRol } from '../data/mercado.js';
 import { tonoMatch } from '../lib/mercado.js';
 import Lumi from '../mascota/Lumi.jsx';
 
@@ -122,12 +123,16 @@ export function BloqueoPro({ titulo, detalle, destino, children }) {
 // vacía, la invitación a hacerlo: ningún camino termina en nada.
 export function SinDiagnostico({ eti, que }) {
   const etiqueta = eti || (que ? que : 'Mi diagnóstico');
+  const busquedas = useApp((s) => s.busquedas) || [];
+  const activarBusqueda = useApp((s) => s.activarBusqueda);
+  const pausada = busquedas[0] || null;
+
   return (
     <div className="panel" style={{ justifyContent: 'center' }}>
       <div
         className="pila animate-fade-up"
         style={{
-          maxWidth: 560,
+          maxWidth: 580,
           width: '100%',
           marginInline: 'auto',
           borderRadius: 28,
@@ -159,7 +164,7 @@ export function SinDiagnostico({ eti, que }) {
             margin: 0,
           }}
         >
-          Sube tu CV para ver esta sección
+          {pausada ? 'Tu búsqueda está en pausa' : 'Define un objetivo para ver esta sección'}
         </h1>
         <p
           style={{
@@ -167,19 +172,31 @@ export function SinDiagnostico({ eti, que }) {
             color: 'var(--text-secondary)',
             lineHeight: 1.5,
             margin: 0,
-            maxWidth: 440,
+            maxWidth: 460,
           }}
         >
-          Necesitamos identificar tus habilidades actuales para calcular tu compatibilidad, armar tu
-          ruta y sugerir cambios en tu CV.
+          {pausada
+            ? 'Puedes reanudar tu búsqueda guardada con un clic o crear un objetivo nuevo para otra área o CV.'
+            : 'Sube tu CV o elige cualquier puesto del catálogo (como Marketing, Datos o Sistemas) para analizar tu perfil.'}
         </p>
-        <div className="fila" style={{ gap: 12, justifyContent: 'center', marginTop: 4 }}>
-          <Link to="/diagnostico" className="btn btn--acento">
-            Subir mi CV
+        <div className="fila" style={{ gap: 10, justifyContent: 'center', marginTop: 4 }}>
+          {pausada && (
+            <button
+              type="button"
+              className="btn btn--acento"
+              onClick={() => activarBusqueda(pausada.id)}
+            >
+              Reanudar {nombreRol(pausada.rol)}
+            </button>
+          )}
+          <Link to="/diagnostico?nuevo=1" className={pausada ? 'btn btn--linea' : 'btn btn--acento'}>
+            Subir CV o elegir rol
           </Link>
-          <Link to="/diagnostico?demo=1" className="btn btn--linea">
-            Usar el CV de ejemplo
-          </Link>
+          {!pausada && (
+            <Link to="/diagnostico?demo=1" className="btn btn--linea">
+              Usar el CV de ejemplo
+            </Link>
+          )}
         </div>
       </div>
     </div>

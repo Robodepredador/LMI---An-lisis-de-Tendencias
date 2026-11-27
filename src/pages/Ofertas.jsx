@@ -1,10 +1,11 @@
 // Ofertas para mí · vista dividida (lista + detalle con estructura de portal).
 
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useApp } from '../store.js';
-import { urlPortal } from '../data/mercado.js';
-import { calc, estadoRequisito, ordenarOfertas, rutaDe } from '../lib/mercado.js';
+import { nombreRol, urlPortal } from '../data/mercado.js';
+import { calc, estadoRequisito, ordenarOfertas, rutaDe, soles } from '../lib/mercado.js';
+import { datosCatalogoRol, esRolMotor } from '../lib/catalogo_rol.js';
 import { BloqueoPro, SinDiagnostico } from '../components/mercado.jsx';
 import Toast from '../components/Toast.jsx';
 import { useToast } from '../lib/useToast.js';
@@ -169,6 +170,7 @@ function TarjetaLista({ m, seleccionada, guardada, postulada, onSeleccionar }) {
 }
 
 export default function Ofertas() {
+  const [params, setParams] = useSearchParams();
   const { listo, rol, skills, ciudades, esPro, perfil } = useMotor();
   const ofertasUI = useApp((s) => s.ofertasUI);
   const setOfertasUI = useApp((s) => s.setOfertasUI);
@@ -176,6 +178,7 @@ export default function Ofertas() {
   const marcarPaso = useApp((s) => s.marcarPaso);
 
   const [notaAbierta, setNotaAbierta] = useState(false);
+  const [soloMisCiudades, setSoloMisCiudades] = useState(true);
   const { texto: toast, avisar } = useToast();
   const cleanupPostular = useRef(null);
   const detalleRef = useRef(null);
@@ -187,10 +190,79 @@ export default function Ofertas() {
     [],
   );
 
+  // Aviso claro cuando un enlace profundo apunta a una oferta de otro rol
+  useEffect(() => {
+    if (params.get('otroRol') === '1') {
+      avisar('Esa oferta pertenece a otro rol distinto a tu objetivo activo.');
+      const next = new URLSearchParams(params);
+      next.delete('otroRol');
+      setParams(next, { replace: true });
+    }
+  }, [params, setParams, avisar]);
+
   if (!listo) return <SinDiagnostico eti="Ofertas para mí" />;
 
+  // Roles fuera de los 4 del motor (ej. Marketing, Finanzas): vista honesta con datos del catálogo
+  if (!esRolMotor(rol)) {
+    const datos = datosCatalogoRol(rol, ciudades);
+    return (
+      <div className="panel" style={{ justifyContent: 'center' }}>
+        <div
+          className="pila animate-fade-up"
+          style={{
+            maxWidth: 600,
+            width: '100%',
+            marginInline: 'auto',
+            borderRadius: 28,
+            padding: 36,
+            gap: 16,
+            background: 'var(--bg-surface)',
+            border: '1px solid var(--linea)',
+            boxShadow: 'var(--sombra-panel)',
+            textAlign: 'center',
+            alignItems: 'center',
+          }}
+        >
+          <Lumi pose="piensa" alto={84} />
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)' }}>
+            Cobertura de catálogo ({datos?.area || 'Mercado laboral'})
+          </span>
+          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 700, margin: 0, lineHeight: 1.2 }}>
+            Aún no tenemos avisos individuales para {nombreRol(rol)}
+          </h2>
+          <p style={{ fontSize: 14.5, color: 'var(--text-secondary)', lineHeight: 1.55, margin: 0, maxWidth: 480 }}>
+            Registramos <strong>{(datos?.total ?? 0).toLocaleString('es-PE')} ofertas activas</strong> en{' '}
+            {ciudades.join(' y ')}
+            {datos?.salario ? ` con un sueldo típico de ${soles(datos.salario.med)}` : ''}.
+            Mientras sumamos avisos detallados para esta área, puedes explorar su ruta de habilidades y consultar a Lumi.
+          </p>
+          <div className="fila" style={{ gap: 10, justifyContent: 'center', marginTop: 4 }}>
+            <Link to="/ruta" className="btn btn--acento">
+              Ver habilidades y cursos
+            </Link>
+            <Link
+              to={`/chat?q=${encodeURIComponent(`¿Cómo está la demanda y sueldo para ${nombreRol(rol)} en ${ciudades[0] || 'Lima'}?`)}`}
+              className="btn btn--linea"
+            >
+              Consultar a Lumi
+            </Link>
+            <Link to="/diagnostico?nuevo=1" className="btn btn--linea">
+              Cambiar de objetivo
+            </Link>
+          </div>
+        </div>
+        <Toast texto={toast} />
+      </div>
+    );
+  }
+
   const ordenMotor = ofertasUI.orden === 'fecha' ? 'fecha' : 'brecha';
-  const todasOrdenadas = ordenarOfertas(rol, skills, ordenMotor);
+  const todasDelRol = ordenarOfertas(rol, skills, ordenMotor);
+  const coincideCiudad = (o) =>
+    ciudades.includes(o.ciudad) || (ciudades.includes('Remoto') && o.modalidad === 'Remoto');
+  const todasOrdenadas = soloMisCiudades
+    ? todasDelRol.filter((m) => coincideCiudad(m.oferta))
+    : todasDelRol;
   const mercado = calc(rol, skills, ciudades);
   const horasSemana = perfil?.tiempoSemanal ?? 6;
   const rutaActual = rutaDe(rol, skills, ciudades, horasSemana);
@@ -264,12 +336,20 @@ export default function Ofertas() {
     avisar(ya ? 'Quitada de guardadas' : 'Guardada. La encuentras en «Guardadas».');
   };
 
-  // Estado vacío según pestaña / modalidad
+  // Estado vacío según pestaña / modalidad / ciudad
   const renderVacio = () => {
-    let titulo = `No hay ofertas en modalidad ${ofertasUI.modalidad}`;
-    let texto = 'Prueba con otra modalidad o quita el filtro.';
-    let ctaTexto = 'Quitar filtro';
-    let ctaAccion = () => setOfertasUI({ modalidad: 'Todas' });
+    let titulo = soloMisCiudades && ofertasUI.modalidad === 'Todas'
+      ? `No hay avisos de muestra cargados en ${ciudades.join(' ni ')}`
+      : `No hay ofertas en modalidad ${ofertasUI.modalidad}`;
+    let texto = soloMisCiudades && ofertasUI.modalidad === 'Todas'
+      ? 'Puedes ver los avisos de otras ciudades para revisar qué piden las empresas en este rol.'
+      : 'Prueba con otra modalidad o quita el filtro.';
+    let ctaTexto = soloMisCiudades && ofertasUI.modalidad === 'Todas'
+      ? 'Ver todas las ciudades'
+      : 'Quitar filtro';
+    let ctaAccion = soloMisCiudades && ofertasUI.modalidad === 'Todas'
+      ? () => setSoloMisCiudades(false)
+      : () => setOfertasUI({ modalidad: 'Todas' });
 
     if (ofertasUI.tab === 'guard' && cntGuard === 0) {
       titulo = 'Aún no guardas ofertas';
@@ -756,6 +836,24 @@ export default function Ofertas() {
               </button>
             );
           })}
+
+          <button
+            type="button"
+            aria-pressed={soloMisCiudades}
+            onClick={() => setSoloMisCiudades((v) => !v)}
+            style={{
+              padding: '6px 13px',
+              borderRadius: 'var(--radio-full)',
+              border: soloMisCiudades ? '1px solid var(--accent)' : '1px solid var(--linea)',
+              background: soloMisCiudades ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+              color: soloMisCiudades ? 'var(--accent)' : 'var(--text-primary)',
+              fontSize: 12.5,
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            {soloMisCiudades ? `Ciudades: ${ciudades.join(', ')}` : 'Todas las ciudades'}
+          </button>
 
           <button
             type="button"

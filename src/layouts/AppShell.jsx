@@ -2,11 +2,11 @@ import { memo, useMemo, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { CONSULTAS_GRATIS, DIAGNOSTICOS_GRATIS, useApp } from '../store.js';
 import { getTenant } from '../data/tenant.js';
-import { nombreRol } from '../data/mercado.js';
 import { proximaRenovacion } from '../data/contenido.js';
 import Paywall from '../components/Paywall.jsx';
 import Bienvenida from '../components/Bienvenida.jsx';
 import PrimerosPasos from '../components/PrimerosPasos.jsx';
+import SelectorBusqueda from '../components/SelectorBusqueda.jsx';
 import LumiCompanero from '../components/LumiCompanero.jsx';
 import { EtiquetaPro } from '../components/mercado.jsx';
 import MenuPerfil from '../components/MenuPerfil.jsx';
@@ -148,7 +148,6 @@ export default function AppShell() {
   const charlas = useMemo(() => useApp.getState().conversaciones(), [consultas]);
   const nuevaConsulta = useApp((s) => s.nuevaConsulta);
   const diagnostico = useApp((s) => s.diagnostico);
-  const rolPerfil = useApp((s) => s.perfil?.rol);
   const plan = useApp((s) => s.plan);
   const bienvenidaVista = useApp((s) => s.bienvenidaVista);
   const cerrarBienvenida = useApp((s) => s.cerrarBienvenida);
@@ -164,7 +163,6 @@ export default function AppShell() {
 
   const esDocente = usuario.tipo === 'docente';
   const esPro = plan === 'pro' || plan === 'institucional';
-  const rolActivo = diagnostico?.rol || rolPerfil;
   const bienvenidaAbierta = !esDocente && (!bienvenidaVista || guiaAbierta);
   const cerrarGuia = () => {
     cerrarBienvenida();
@@ -174,14 +172,14 @@ export default function AppShell() {
   // Título contextual de la vista activa para la barra superior
   const charlaActiva = charlas.find((h) => pathname === `/chat/${h.id}`);
   const metaBarra = (() => {
-    if (esDocente || pathname.startsWith('/docente')) return { titulo: 'Panel docente', rol: false };
-    if (pathname.startsWith('/diagnostico')) return { titulo: 'Mi diagnóstico', rol: Boolean(diagnostico && rolActivo) };
-    if (pathname.startsWith('/ofertas')) return { titulo: 'Ofertas para mí', rol: Boolean(rolActivo) };
-    if (pathname.startsWith('/ruta')) return { titulo: 'Ruta de aprendizaje', rol: Boolean(rolActivo) };
-    if (pathname.startsWith('/cv')) return { titulo: 'Adaptar mi CV', rol: Boolean(rolActivo) };
+    if (esDocente || pathname.startsWith('/docente')) return { titulo: 'Panel docente', selector: false };
+    if (pathname.startsWith('/diagnostico')) return { titulo: 'Mi diagnóstico', selector: true };
+    if (pathname.startsWith('/ofertas')) return { titulo: 'Ofertas para mí', selector: true };
+    if (pathname.startsWith('/ruta')) return { titulo: 'Ruta de aprendizaje', selector: true };
+    if (pathname.startsWith('/cv')) return { titulo: 'Adaptar mi CV', selector: true };
     return {
       titulo: 'Consultar a Lumi',
-      rol: false,
+      selector: true,
       sub: charlaActiva?.titulo || null,
     };
   })();
@@ -394,9 +392,7 @@ export default function AppShell() {
                 }}
               />
               <h1 className="barra-titulo">{metaBarra.titulo}</h1>
-              {metaBarra.rol && rolActivo && (
-                <span className="barra-rol">{nombreRol(rolActivo)}</span>
-              )}
+              {metaBarra.selector && !esDocente && <SelectorBusqueda />}
               {metaBarra.sub && (
                 <span
                   style={{
