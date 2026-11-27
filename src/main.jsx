@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import './theme/tokens.css';
 import './theme/global.css';
 import './theme/componentes.css';
 import App from './App.jsx';
