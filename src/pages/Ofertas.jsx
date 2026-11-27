@@ -112,7 +112,7 @@ function TarjetaLista({ m, seleccionada, guardada, postulada, onSeleccionar }) {
           {oferta.puesto}
         </strong>
         <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-          {oferta.empresa} · {oferta.ciudad} · {oferta.modalidad}
+          {oferta.empresa}, {oferta.ciudad} ({oferta.modalidad})
         </span>
         <strong style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary)' }}>
           {oferta.sueldo}
@@ -128,11 +128,39 @@ function TarjetaLista({ m, seleccionada, guardada, postulada, onSeleccionar }) {
             ? '✓ Cumples todas las obligatorias'
             : `Te falta: ${m.faltan.join(', ')}`}
         </span>
-        <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-          {oferta.portal} · hace {oferta.dias} {oferta.dias === 1 ? 'día' : 'días'}
-          {guardada ? ' · Guardada' : ''}
-          {postulada ? ' · Postulaste' : ''}
-        </span>
+        <div className="fila" style={{ gap: 6, alignItems: 'center' }}>
+          <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+            {oferta.portal}, hace {oferta.dias} {oferta.dias === 1 ? 'día' : 'días'}
+          </span>
+          {guardada && (
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                padding: '1px 7px',
+                borderRadius: 'var(--radio-full)',
+                background: 'var(--bg-elevated)',
+                color: 'var(--accent)',
+              }}
+            >
+              Guardada
+            </span>
+          )}
+          {postulada && (
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                padding: '1px 7px',
+                borderRadius: 'var(--radio-full)',
+                background: 'var(--match-ok-bg)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              Postulada
+            </span>
+          )}
+        </div>
       </div>
 
       <AnilloMatch pct={m.pct} size={54} fondoCentro="var(--bg-surface)" />
@@ -158,7 +186,7 @@ export default function Ofertas() {
     [],
   );
 
-  if (!listo) return <SinDiagnostico eti="OFERTAS PARA MÍ" />;
+  if (!listo) return <SinDiagnostico eti="Ofertas para mí" />;
 
   const ordenMotor = ofertasUI.orden === 'fecha' ? 'fecha' : 'brecha';
   const todasOrdenadas = ordenarOfertas(rol, skills, ordenMotor);
@@ -311,7 +339,7 @@ export default function Ofertas() {
             <div className="pila" style={{ gap: 2 }}>
               <strong style={{ fontSize: 15, fontWeight: 700 }}>{oferta.empresa}</strong>
               <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
-                {oferta.ciudad} · publicado en {oferta.portal} hace {oferta.dias}{' '}
+                {oferta.ciudad}, publicado en {oferta.portal} hace {oferta.dias}{' '}
                 {oferta.dias === 1 ? 'día' : 'días'}
               </span>
             </div>
@@ -452,7 +480,7 @@ export default function Ofertas() {
                 className="btn btn--acento"
               >
                 Aprender {faltaPrimera}
-                {horasFalta ? ` · ${horasFalta} h` : ''}
+                {horasFalta ? ` (${horasFalta} h)` : ''}
               </Link>
               <a
                 href={urlPortal(oferta)}
@@ -535,7 +563,7 @@ export default function Ofertas() {
                   : `Te falta ${activa.faltan.join(' y ')} para cumplir todas las obligatorias.`}
               </strong>
               <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-                {activa.obligHechas} de {activa.obligTotal} obligatorias · {activa.desHechas} de{' '}
+                {activa.obligHechas} de {activa.obligTotal} obligatorias, {activa.desHechas} de{' '}
                 {activa.desTotal} deseables
               </span>
             </div>
@@ -554,7 +582,7 @@ export default function Ofertas() {
                     <div className="fila" style={{ gap: 8, alignItems: 'baseline' }}>
                       <strong style={{ fontSize: 14 }}>{req.k}</strong>
                       <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                        {req.t === 'O' ? 'Obligatorio' : 'Deseable'} · {req.n}
+                        {req.t === 'O' ? 'Obligatorio' : 'Deseable'} ({req.n})
                       </span>
                     </div>
                     <span
@@ -787,52 +815,62 @@ export default function Ofertas() {
     </div>
   );
 
+  const poseLumi = !activa ? 'saluda' : activa.pct === 100 ? 'celebra' : 'piensa';
+
   return (
     <div className="panel">
       {/* Cabecera */}
-      <div className="pila" style={{ gap: 8 }}>
-        <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)', letterSpacing: '.04em' }}>
-          OFERTAS PARA MÍ · {nombreRol(rol).toUpperCase()}
-        </span>
-        <h1 className="display display--pag" style={{ margin: 0 }}>
-          {k === 1 ? '1 oferta para postular hoy' : `${k} ofertas para postular hoy`}
-        </h1>
-        <p style={{ fontSize: 14.5, color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
-          y {resto} a una o dos skills de distancia. Ordenadas por cuánto cumples de lo obligatorio.{' '}
-          <button
-            type="button"
-            onClick={() => setNotaAbierta((v) => !v)}
-            style={{
-              background: 'none',
-              border: 0,
-              padding: 0,
-              color: 'var(--accent)',
-              fontSize: 14,
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
-          >
-            ¿De dónde salen?
-          </button>
-        </p>
-
-        {notaAbierta && (
-          <div className="nota animate-fade" style={{ marginTop: 4 }}>
-            <span className="pila" style={{ gap: 4 }}>
-              <strong style={{ fontSize: 14.5 }}>
-                {mercado.N === 0
-                  ? `Todavía no cumples todas las obligatorias de ninguna, pero en estos ${todasOrdenadas.length} avisos estás más cerca`
-                  : `Te mostramos los ${todasOrdenadas.length} avisos que tenemos cargados de esas ${mercado.N.toLocaleString('es-PE')}`}
-              </strong>
-              <span style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                {mercado.N === 0
-                  ? `De las ${mercado.T.toLocaleString('es-PE')} ofertas activas no hay ninguna donde ya cumplas todo. Estos son los avisos que tenemos cargados, ordenados por lo poco que te falta en cada uno.`
-                  : `${mercado.N.toLocaleString('es-PE')} es la cifra de mercado: de ${mercado.T.toLocaleString('es-PE')} ofertas activas cumples todas las obligatorias en esas. Aquí abajo están los avisos concretos que ya tenemos con su texto completo${calzaCompleto > 0 ? `, y en ${calzaCompleto} de ellos no te falta ninguna obligatoria` : ''}.`}
-              </span>
+      <div className="diag-cabecera animate-fade-up">
+        <div className="diag-cabecera__lumi">
+          <Lumi pose={poseLumi} alto={68} />
+        </div>
+        <div className="diag-cabecera__texto">
+          <div className="fila" style={{ gap: 8, alignItems: 'center' }}>
+            <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)' }}>
+              Ofertas para mí
             </span>
+            <span className="insignia">{nombreRol(rol)}</span>
           </div>
-        )}
+          <h1 className="display display--pag" style={{ margin: 0 }}>
+            {k === 1 ? '1 oferta compatible para postular' : `${k} ofertas compatibles para postular`}
+          </h1>
+          <p style={{ fontSize: 14.5, color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
+            {resto} avisos adicionales con brechas menores, ordenados por requisitos obligatorios cumplidos.{' '}
+            <button
+              type="button"
+              onClick={() => setNotaAbierta((v) => !v)}
+              style={{
+                background: 'none',
+                border: 0,
+                padding: 0,
+                color: 'var(--accent)',
+                fontSize: 14,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              ¿De dónde salen?
+            </button>
+          </p>
+        </div>
       </div>
+
+      {notaAbierta && (
+        <div className="nota animate-fade">
+          <span className="pila" style={{ gap: 4 }}>
+            <strong style={{ fontSize: 14.5 }}>
+              {mercado.N === 0
+                ? `Todavía no cumples todas las obligatorias de ninguna, pero en estos ${todasOrdenadas.length} avisos estás más cerca`
+                : `Te mostramos los ${todasOrdenadas.length} avisos que tenemos cargados de esas ${mercado.N.toLocaleString('es-PE')}`}
+            </strong>
+            <span style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              {mercado.N === 0
+                ? `De las ${mercado.T.toLocaleString('es-PE')} ofertas activas no hay ninguna donde ya cumplas todo. Estos son los avisos que tenemos cargados, ordenados por lo poco que te falta en cada uno.`
+                : `${mercado.N.toLocaleString('es-PE')} es la cifra de mercado: de ${mercado.T.toLocaleString('es-PE')} ofertas activas cumples todas las obligatorias en esas. Aquí abajo están los avisos concretos que ya tenemos con su texto completo${calzaCompleto > 0 ? `, y en ${calzaCompleto} de ellos no te falta ninguna obligatoria` : ''}.`}
+            </span>
+          </span>
+        </div>
+      )}
 
       {esPro ? (
         contenido

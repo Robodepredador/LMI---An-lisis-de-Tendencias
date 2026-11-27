@@ -18,6 +18,7 @@ import Toast from '../components/Toast.jsx';
 import { useToast } from '../lib/useToast.js';
 import { useMotor } from '../lib/motor.js';
 import { useApp } from '../store.js';
+import Lumi from '../mascota/Lumi.jsx';
 
 function Tallo() {
   return (
@@ -196,7 +197,7 @@ function NodoTronco({ paso, estado, onAbrir }) {
       <span style={{ fontSize: 12.5, fontWeight: 600 }}>
         {esHecha
           ? 'Ya cuenta en tu diagnóstico'
-          : `+${paso.gana.toLocaleString('es-PE')} ofertas · llegas a ${paso.pct}%`}
+          : `+${paso.gana.toLocaleString('es-PE')} ofertas (llegas a ${paso.pct}%)`}
       </span>
 
       <span style={{ fontSize: 12.5, color: subFg, lineHeight: 1.45 }}>
@@ -246,8 +247,7 @@ function RecursoItem({ r }) {
           {r.titulo}
         </strong>
         <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-          {r.tipo} · {r.plataforma} · {r.horas} h
-          {r.rating ? ` · ★ ${r.rating}` : ''}
+          {r.plataforma}, {r.horas} h{r.rating ? `, ★ ${r.rating}` : ''}
         </span>
       </div>
 
@@ -377,7 +377,7 @@ export default function Ruta() {
     return () => window.removeEventListener('keydown', onKey);
   }, [panel, esPro]);
 
-  if (!listo) return <SinDiagnostico eti="RUTA DE APRENDIZAJE" />;
+  if (!listo) return <SinDiagnostico eti="Ruta de aprendizaje" />;
 
   const horasSemana = perfil?.tiempoSemanal ?? 6;
   const tronco = rutaDe(rol, base, ciudades, horasSemana); // 0 a 3 pasos
@@ -556,7 +556,7 @@ export default function Ruta() {
                   fontWeight: 700,
                 }}
               >
-                +{paso.gana.toLocaleString('es-PE')} ofertas · +{Math.max(0, paso.pct - pctAnterior)} puntos de match · ~{paso.horas} h
+                +{paso.gana.toLocaleString('es-PE')} ofertas, +{Math.max(0, paso.pct - pctAnterior)} pts de match, ~{paso.horas} h
               </span>
             )}
           </div>
@@ -592,7 +592,10 @@ export default function Ruta() {
                     cursor: 'pointer',
                   }}
                 >
-                  {m.oferta.puesto} · <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>{m.oferta.empresa}</span>
+                  {m.oferta.puesto}{' '}
+                  <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>
+                    ({m.oferta.empresa})
+                  </span>
                 </button>
               ))}
             </div>
@@ -600,8 +603,8 @@ export default function Ruta() {
 
           {recursos.length > 0 && (
             <div className="pila" style={{ gap: 10 }}>
-              <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.06em', color: 'var(--text-secondary)' }}>
-                RECURSOS · GRATIS PRIMERO
+              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)' }}>
+                Recursos (gratis primero)
               </span>
               {recursos.map((r) => (
                 <RecursoItem key={`${r.plataforma}-${r.titulo}`} r={r} />
@@ -657,7 +660,7 @@ export default function Ruta() {
               }}
             >
               {rama.ofertas.toLocaleString('es-PE')} ofertas activas
-              {rama.sueldo > 0 ? ` · ${soles(rama.sueldo)}` : ''}
+              {rama.sueldo > 0 ? ` (${soles(rama.sueldo)})` : ''}
             </span>
           </div>
 
@@ -753,7 +756,7 @@ export default function Ruta() {
                 fontWeight: 700,
               }}
             >
-              {siguienteNivel.distancia} · {siguienteNivel.sueldo}
+              {siguienteNivel.distancia} ({siguienteNivel.sueldo})
             </span>
           </div>
 
@@ -877,8 +880,8 @@ export default function Ruta() {
             boxShadow: 'var(--sombra-sm)',
           }}
         >
-          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.06em', color: 'var(--text-secondary)' }}>
-            LA BASE · YA LA TIENES
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)' }}>
+            Base actual
           </span>
           <div className="fila" style={{ gap: 6 }}>
             {baseChips.map((k) => {
@@ -1038,7 +1041,7 @@ export default function Ruta() {
                     </span>
                     <strong style={{ fontSize: 14, fontWeight: 700 }}>{siguienteNivel.nombre}</strong>
                     <span style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.35 }}>
-                      {siguienteNivel.distancia} · {siguienteNivel.sueldo}
+                      {siguienteNivel.distancia} ({siguienteNivel.sueldo})
                     </span>
                   </button>
                 </div>
@@ -1051,20 +1054,30 @@ export default function Ruta() {
     </div>
   );
 
+  const poseLumi = primerPendienteIdx === -1 ? 'celebra' : 'piensa';
+
   return (
     <div className="panel">
       {/* Cabecera */}
-      <div className="pila" style={{ gap: 8 }}>
-        <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)', letterSpacing: '.04em' }}>
-          RUTA DE APRENDIZAJE
-        </span>
-        <h1 className="display display--pag" style={{ margin: 0 }}>
-          Tu camino a {nombreRol(rol)}, y lo que hay más allá
-        </h1>
-        <p style={{ fontSize: 14.5, color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
-          Hoy calzas con el {pctHoy}% de las ofertas. Cada paso del tronco suma ofertas; las ramas
-          son roles a los que ya estás a medio camino. Toca cualquier nodo.
-        </p>
+      <div className="diag-cabecera animate-fade-up">
+        <div className="diag-cabecera__lumi">
+          <Lumi pose={poseLumi} alto={68} />
+        </div>
+        <div className="diag-cabecera__texto">
+          <div className="fila" style={{ gap: 8, alignItems: 'center' }}>
+            <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)' }}>
+              Ruta de aprendizaje
+            </span>
+            <span className="insignia">{nombreRol(rol)}</span>
+          </div>
+          <h1 className="display display--pag" style={{ margin: 0 }}>
+            Plan de aprendizaje para {nombreRol(rol)}
+          </h1>
+          <p style={{ fontSize: 14.5, color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
+            Compatibilidad actual: {pctHoy}%. Selecciona un nodo para ver qué ofertas desbloquea y
+            los recursos disponibles.
+          </p>
+        </div>
       </div>
 
       {esPro ? (

@@ -9,10 +9,11 @@ import { useApp } from '../store.js';
 import { useMotor } from '../lib/motor.js';
 import { ofertaPorId } from '../lib/mercado.js';
 import { nombreRol } from '../data/mercado.js';
-import { BloqueoPro, Cabecera, SinDiagnostico } from '../components/mercado.jsx';
+import { BloqueoPro, SinDiagnostico } from '../components/mercado.jsx';
 import Toast from '../components/Toast.jsx';
 import { useToast } from '../lib/useToast.js';
 import { CV_FRANK_RAW, KW_BASE, MEJORAS_POR_ROL } from '../data/cv_frank.js';
+import Lumi from '../mascota/Lumi.jsx';
 import '../theme/cv-documento.css';
 
 function partirKeywords(texto, keywords = []) {
@@ -69,7 +70,7 @@ export default function CV() {
     [],
   );
 
-  if (!listo) return <SinDiagnostico eti="ADAPTAR MI CV" />;
+  if (!listo) return <SinDiagnostico eti="Adaptar mi CV" />;
 
   const rol = rolDiagnostico || 'desarrollador-backend-jr';
   const ofertaId = params.get('oferta');
@@ -291,17 +292,31 @@ export default function CV() {
             cursor: 'pointer',
           }}
         >
-          <span
-            style={{
-              fontSize: 11,
-              fontWeight: 800,
-              letterSpacing: '.05em',
-              color: esConfirmacion ? 'var(--alerta-fg)' : 'var(--accent)',
-            }}
-          >
-            {m.seccion}
-            {esConfirmacion ? ' · CONFIRMA ANTES' : ''}
-          </span>
+          <div className="fila" style={{ gap: 8, alignItems: 'center' }}>
+            <span
+              style={{
+                fontSize: 12,
+                fontWeight: 700,
+                color: esConfirmacion ? 'var(--alerta-fg)' : 'var(--accent)',
+              }}
+            >
+              {m.seccion}
+            </span>
+            {esConfirmacion && (
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  padding: '2px 8px',
+                  borderRadius: 'var(--radio-full)',
+                  background: 'var(--alerta-bg)',
+                  color: 'var(--alerta-fg)',
+                }}
+              >
+                Confirmar antes
+              </span>
+            )}
+          </div>
           <span style={{ fontSize: 13.5, lineHeight: 1.45, color: 'var(--text-primary)' }}>
             {seleccionada ? m.despues : recortar(m.despues, 110)}
           </span>
@@ -447,7 +462,7 @@ export default function CV() {
             }}
           >
             <span>
-              Para: {oferta.puesto} · {oferta.empresa}
+              Referencia: {oferta.puesto} ({oferta.empresa})
             </span>
             <button
               type="button"
@@ -732,7 +747,7 @@ export default function CV() {
           <div className="pila" style={{ gap: 10 }}>
             <div className="fila" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
               <strong style={{ fontSize: 14.5, fontWeight: 700 }}>
-                Listas para aplicar · {listasParaAplicar.length}
+                Listas para aplicar ({listasParaAplicar.length})
               </strong>
               {listasParaAplicar.length > 0 && (
                 <button
@@ -752,7 +767,7 @@ export default function CV() {
           {porConfirmar.length > 0 && (
             <div className="pila" style={{ gap: 10 }}>
               <strong style={{ fontSize: 14.5, fontWeight: 700 }}>
-                Necesitan tu confirmación · {porConfirmar.length}
+                Requieren confirmación ({porConfirmar.length})
               </strong>
               {porConfirmar.map((m) => renderTarjetaPanel(m, true))}
             </div>
@@ -762,7 +777,7 @@ export default function CV() {
           {aplicadasLista.length > 0 && (
             <div className="pila" style={{ gap: 8 }}>
               <strong style={{ fontSize: 14.5, fontWeight: 700 }}>
-                Aplicadas · {aplicadasLista.length}
+                Aplicadas ({aplicadasLista.length})
               </strong>
               {aplicadasLista.map((m) => (
                 <div
@@ -828,23 +843,43 @@ export default function CV() {
     </div>
   );
 
+  const seleccionadaObj = cvUI.seleccionada ? buscarMejora(cvUI.seleccionada) : null;
+  const poseLumi = seleccionadaObj?.confirmar
+    ? 'alerta'
+    : aplicadasLista.length > 0
+      ? 'celebra'
+      : 'piensa';
+
   return (
     <div className="panel">
-      <Cabecera
-        eti={`ADAPTAR MI CV · ${nombreRol(rol).toUpperCase()}`}
-        titulo="Tu CV, con las palabras que usan los avisos"
-      >
-        No inventamos experiencia: si algo no está en tu CV, no lo agregamos y te avisamos.
-      </Cabecera>
+      <div className="diag-cabecera animate-fade-up">
+        <div className="diag-cabecera__lumi">
+          <Lumi pose={poseLumi} alto={68} />
+        </div>
+        <div className="diag-cabecera__texto">
+          <div className="fila" style={{ gap: 8, alignItems: 'center' }}>
+            <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)' }}>
+              Adaptar mi CV
+            </span>
+            <span className="insignia">{nombreRol(rol)}</span>
+          </div>
+          <h1 className="display display--pag" style={{ margin: 0 }}>
+            Editor de CV para {nombreRol(rol)}
+          </h1>
+          <p style={{ fontSize: 14.5, color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
+            Revisa las sugerencias por sección y aplica solo las que correspondan a tu experiencia real.
+          </p>
+        </div>
+      </div>
 
       {esPro ? (
         contenido
       ) : (
         <BloqueoPro
-          titulo="Tu CV reescrito con las palabras de los avisos."
-          detalle={`Bullet por bullet, con las frases exactas que piden las ofertas de ${nombreRol(
+          titulo="Adapta tu CV con las palabras de los avisos."
+          detalle={`Sugerencias sección por sección según las ofertas de ${nombreRol(
             rol,
-          )} — y sin inventarte experiencia.`}
+          )}, respetando siempre tu experiencia real.`}
           destino="/cv"
         >
           {contenido}

@@ -109,9 +109,9 @@ export function BloqueoPro({ titulo, detalle, destino, children }) {
             style={{ background: 'var(--lima-fija)', color: 'var(--sobre-lima-fija)', fontWeight: 700 }}
             onClick={() => abrirPaywall(destino, destino)}
           >
-            Desbloquear · S/ 19/mes
+            Desbloquear por S/ 19/mes
           </button>
-          <span style={{ fontSize: 12, opacity: 0.8 }}>Sin permanencia · cancela cuando quieras</span>
+          <span style={{ fontSize: 12, opacity: 0.8 }}>Sin permanencia, cancela cuando quieras</span>
         </div>
       </div>
     </div>
@@ -121,7 +121,7 @@ export function BloqueoPro({ titulo, detalle, destino, children }) {
 // Sin diagnóstico no hay nada que ordenar por brecha. En vez de una pantalla
 // vacía, la invitación a hacerlo: ningún camino termina en nada.
 export function SinDiagnostico({ eti, que }) {
-  const etiqueta = eti || (que ? que.toUpperCase() : 'MI DIAGNÓSTICO');
+  const etiqueta = eti || (que ? que : 'Mi diagnóstico');
   return (
     <div className="panel" style={{ justifyContent: 'center' }}>
       <div
@@ -143,9 +143,8 @@ export function SinDiagnostico({ eti, que }) {
         <Lumi pose="saluda" alto={96} />
         <span
           style={{
-            fontSize: 11,
-            fontWeight: 800,
-            letterSpacing: '.06em',
+            fontSize: 12,
+            fontWeight: 700,
             color: 'var(--accent)',
           }}
         >
@@ -160,7 +159,7 @@ export function SinDiagnostico({ eti, que }) {
             margin: 0,
           }}
         >
-          Primero, deja que lea tu CV
+          Sube tu CV para ver esta sección
         </h1>
         <p
           style={{
@@ -171,8 +170,8 @@ export function SinDiagnostico({ eti, que }) {
             maxWidth: 440,
           }}
         >
-          Para ordenar ofertas, armar tu ruta y adaptar tu CV necesito saber qué sabes hoy.
-          Toma menos de un minuto.
+          Necesitamos identificar tus habilidades actuales para calcular tu compatibilidad, armar tu
+          ruta y sugerir cambios en tu CV.
         </p>
         <div className="fila" style={{ gap: 12, justifyContent: 'center', marginTop: 4 }}>
           <Link to="/diagnostico" className="btn btn--acento">

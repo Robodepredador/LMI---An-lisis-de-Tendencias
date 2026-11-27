@@ -36,8 +36,8 @@ function MiniaturaCV({ progreso, menosMovimiento }) {
 
       <div className="cv-miniatura__sec">EDUCACIÓN</div>
       <div>
-        <strong>{CV_FRANK_RAW.educacion.institucion}</strong> ·{' '}
-        <span className="cv-miniatura__sub">{CV_FRANK_RAW.educacion.periodo}</span>
+        <strong>{CV_FRANK_RAW.educacion.institucion}</strong>{' '}
+        <span className="cv-miniatura__sub">({CV_FRANK_RAW.educacion.periodo})</span>
       </div>
       <div>{CV_FRANK_RAW.educacion.carrera}</div>
 
@@ -343,12 +343,16 @@ export default function Diagnostico() {
 
   const fase = diag.fase === 'resultado' ? 'subir' : diag.fase;
   const stepIdx = fase === 'subir' || fase === 'escaneando' ? 1 : 2;
-  const nombrePila = usuario?.nombre?.trim().split(/\s+/)[0] || 'hola';
 
   const TITULO = {
-    subir: `${nombrePila}, veamos con cuántas ofertas calzas hoy`,
-    escaneando: `${nombrePila}, veamos con cuántas ofertas calzas hoy`,
-    revisar: 'Esto es lo que encontré en tu CV',
+    subir: 'Sube tu CV para analizar tu perfil',
+    escaneando: 'Analizando tu CV',
+    revisar: 'Revisa las habilidades detectadas',
+  };
+  const SUBTITULO = {
+    subir: 'Extraemos tus habilidades técnicas y calculamos tu compatibilidad con las ofertas activas.',
+    escaneando: 'Identificamos las tecnologías de tus proyectos para cruzarlas con el mercado actual.',
+    revisar: 'Verifica lo que encontramos en tu CV, responde la consulta sobre Docker y elige tus ciudades.',
   };
 
   const ciudadesSeleccionadas = Array.isArray(diag.ciudades) ? diag.ciudades : CIUDADES_DEFECTO;
@@ -429,8 +433,8 @@ export default function Diagnostico() {
   };
 
   const etapasEscaner = [
-    { hasta: 0.20, t: 'Leyendo tu CV · 2 páginas' },
-    { hasta: 0.78, t: `Detectando skills · ${detectadasVisibles.length} encontradas` },
+    { hasta: 0.20, t: 'Leyendo tu CV (2 páginas)' },
+    { hasta: 0.78, t: `Detectando habilidades (${detectadasVisibles.length} encontradas)` },
     {
       hasta: 0.90,
       t: 'Comparando con 35 roles del mercado',
@@ -443,20 +447,25 @@ export default function Diagnostico() {
     },
   ];
 
+  const poseLumi = diag.error ? 'alerta' : fase === 'escaneando' ? 'piensa' : 'saluda';
+
   return (
     <div className="panel panel--diagnostico">
-      {/* ── Cabecera ── */}
+      {/* Cabecera */}
       <div className="diag-cabecera animate-fade-up">
         <div className="diag-cabecera__lumi">
-          <Lumi pose={fase === 'escaneando' ? 'piensa' : 'saluda'} alto={80} />
+          <Lumi pose={poseLumi} alto={76} />
         </div>
         <div className="diag-cabecera__texto">
-          <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)', letterSpacing: '0.04em' }}>
-            MI DIAGNÓSTICO · MENOS DE UN MINUTO
+          <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)' }}>
+            Mi diagnóstico
           </span>
           <h1 className="display display--pag" style={{ margin: 0, lineHeight: 1.15 }}>
             {TITULO[fase]}
           </h1>
+          <p style={{ fontSize: 14.5, color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
+            {SUBTITULO[fase]}
+          </p>
         </div>
       </div>
 
@@ -533,7 +542,7 @@ export default function Diagnostico() {
               {arrastrando ? 'Suéltalo, ya lo leo' : 'Suelta tu CV aquí'}
             </strong>
             <span style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
-              o haz clic para elegirlo · PDF, hasta {MAX_MB} MB · solo lo uso para tu diagnóstico
+              O haz clic para seleccionarlo (PDF hasta {MAX_MB} MB, uso exclusivo para tu diagnóstico)
             </span>
             <input
               ref={archivoRef}
@@ -602,7 +611,7 @@ export default function Diagnostico() {
           <div className="pila" style={{ gap: 18 }}>
             <div className="pila" style={{ gap: 4 }}>
               <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-                CV · {diag.archivo || 'CV - Frank Li.pdf'}
+                Archivo: {diag.archivo || 'CV - Frank Li.pdf'}
               </span>
               <h2
                 style={{
@@ -665,8 +674,8 @@ export default function Diagnostico() {
             </div>
 
             <div className="pila" style={{ gap: 10 }}>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.06em', color: 'var(--text-secondary)' }}>
-                SKILLS ENCONTRADAS · {detectadasVisibles.length}
+              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)' }}>
+                Habilidades encontradas ({detectadasVisibles.length})
               </span>
               <div className="fila" style={{ gap: 8 }}>
                 {detectadasVisibles.map((s) => (
@@ -1006,7 +1015,7 @@ export default function Diagnostico() {
                         color: on ? 'var(--accent-fg)' : 'var(--text-primary)',
                       }}
                     >
-                      {c} · {nCiudad.toLocaleString('es-PE')}
+                      {c} ({nCiudad.toLocaleString('es-PE')})
                     </button>
                   );
                 })}

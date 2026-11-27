@@ -6,6 +6,7 @@ import { proximaRenovacion } from '../data/contenido.js';
 import Paywall from '../components/Paywall.jsx';
 import Bienvenida from '../components/Bienvenida.jsx';
 import PrimerosPasos from '../components/PrimerosPasos.jsx';
+import LumiCompanero from '../components/LumiCompanero.jsx';
 import { EtiquetaPro } from '../components/mercado.jsx';
 import MenuPerfil from '../components/MenuPerfil.jsx';
 import { LumiLogo } from '../mascota/Lumi.jsx';
@@ -31,13 +32,13 @@ export function useMedidor() {
   if (plan === 'institucional') {
     return {
       titulo: 'Licencia institucional', num: '∞', barra: null, corto: 'Ilimitado',
-      nota: `${tenant.uni} · todo desbloqueado`, cta: null
+      nota: `Acceso completo (${tenant.uni})`, cta: null,
     };
   }
   if (plan === 'pro') {
     return {
       titulo: 'Pro estudiante', num: '∞', barra: null, corto: 'Pro',
-      nota: 'Todo desbloqueado · renovación mensual', cta: null
+      nota: 'Acceso completo, renovación mensual', cta: null,
     };
   }
   const diagRestantes = Math.max(0, DIAGNOSTICOS_GRATIS - diagnosticosMes);
@@ -51,8 +52,8 @@ export function useMedidor() {
     nota: diagRestantes > 0
       ? `${restantes} ${restantes === 1 ? 'consulta' : 'consultas'} y tu diagnóstico del mes`
       : restantes === 0
-        ? `Sin consultas ni diagnóstico · se renueva el ${proximaRenovacion()}`
-        : `${restantes} ${restantes === 1 ? 'consulta' : 'consultas'} · diagnóstico del mes usado`,
+        ? `Sin consultas ni diagnóstico. Se renueva el ${proximaRenovacion()}`
+        : `${restantes} ${restantes === 1 ? 'consulta' : 'consultas'} disponibles (diagnóstico del mes usado)`,
     cta: restantes <= 1 || diagRestantes === 0 ? 'Ver Pro estudiante' : null,
   };
 }
@@ -204,7 +205,7 @@ export default function AppShell() {
           </button>
         )}
 
-        <div className="pila" style={{ gap: 2, minHeight: 0, overflow: 'auto' }}>
+        <div className="pila" style={{ gap: 2, flex: 1, minHeight: 120, overflowY: 'auto' }}>
           <span className="mono" style={{ fontSize: 11, color: 'var(--text-secondary)', padding: '0 10px 8px', letterSpacing: '.04em' }}>HISTORIAL</span>
           {charlas.length === 0 && (
             <span style={{ padding: '4px 10px', fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.45 }}>Tus consultas aparecerán aquí.</span>
@@ -248,8 +249,7 @@ export default function AppShell() {
           ))}
         </div>
 
-        <div className="pila" style={{ marginTop: 'auto', gap: 10 }}>
-          {!esDocente && <PrimerosPasos />}
+        <div className="pila" style={{ marginTop: 'auto', gap: 10, flex: 'none' }}>
           <Medidor />
         </div>
       </aside>
@@ -290,6 +290,7 @@ export default function AppShell() {
             )}
           </div>
           <div className="fila" style={{ gap: 12, alignItems: 'center' }}>
+            {!esDocente && <PrimerosPasos />}
             {!esDocente && (
               <button
                 type="button"
@@ -336,6 +337,7 @@ export default function AppShell() {
         <Outlet />
       </main>
       <Bienvenida abierto={bienvenidaAbierta} onCerrar={cerrarGuia} nombre={usuario.nombre} />
+      {!esDocente && <LumiCompanero />}
       <Paywall />
     </div>
   );

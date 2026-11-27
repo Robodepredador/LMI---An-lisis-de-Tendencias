@@ -2,7 +2,6 @@
 // Todas las cifras salen del motor (`calc`, `rutaDe`, `ordenarOfertas`), nunca hardcodeadas.
 
 import { Navigate, useNavigate } from 'react-router-dom';
-import { useApp } from '../store.js';
 import { nombreRol } from '../data/mercado.js';
 import { calc, ordenarOfertas, rutaDe } from '../lib/mercado.js';
 import { useMotor } from '../lib/motor.js';
@@ -12,7 +11,6 @@ import Lumi from '../mascota/Lumi.jsx';
 export default function DiagnosticoResultado() {
   const ir = useNavigate();
   const { diagnostico, skills, rol, ciudades, perfil } = useMotor();
-  const usuario = useApp((s) => s.usuario);
 
   // Sin diagnóstico no hay reporte: se hace primero.
   if (!diagnostico || !rol) return <Navigate to="/diagnostico" replace />;
@@ -22,24 +20,29 @@ export default function DiagnosticoResultado() {
   const primerPaso = rutaDe(rol, skills, ciudades, horasSemana)[0] || null;
   const ofertasListas = ordenarOfertas(rol, skills).filter((m) => m.faltan.length === 0).length;
 
-  const nombrePila = usuario?.nombre?.trim().split(/\s+/)[0] || 'hola';
   const archivo = perfil?.cvParseado || 'CV - Frank Li.pdf';
   const fecha = new Date(diagnostico.fecha).toLocaleDateString('es-PE');
 
   return (
     <div className="panel panel--diagnostico">
-      {/* ── Cabecera ── */}
+      {/* Cabecera */}
       <div className="diag-cabecera animate-fade-up">
         <div className="diag-cabecera__lumi">
-          <Lumi pose="saluda" alto={80} />
+          <Lumi pose={hoy.suficiente && hoy.pct >= 50 ? 'celebra' : 'piensa'} alto={76} />
         </div>
         <div className="diag-cabecera__texto">
-          <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)', letterSpacing: '0.04em' }}>
-            MI DIAGNÓSTICO · MENOS DE UN MINUTO
-          </span>
+          <div className="fila" style={{ gap: 8, alignItems: 'center' }}>
+            <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)' }}>
+              Mi diagnóstico
+            </span>
+            <span className="insignia">{nombreRol(rol)}</span>
+          </div>
           <h1 className="display display--pag" style={{ margin: 0, lineHeight: 1.15 }}>
-            {nombrePila}, este es tu punto de partida
+            Resumen de tu perfil
           </h1>
+          <p style={{ fontSize: 14.5, color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
+            Compatibilidad actual para {nombreRol(rol)} en {ciudades.join(', ')}.
+          </p>
         </div>
       </div>
 
@@ -93,20 +96,19 @@ export default function DiagnosticoResultado() {
                   color: 'var(--blanco-fijo)',
                 }}
               >
-                {hoy.suficiente ? `${hoy.pct}%` : '—'}
+                {hoy.suficiente ? `${hoy.pct}%` : 'N/A'}
               </div>
             </div>
 
             <div className="pila" style={{ gap: 6, flex: 1, minWidth: 180 }}>
               <span
                 style={{
-                  fontSize: 11,
-                  fontWeight: 800,
-                  letterSpacing: '.06em',
+                  fontSize: 12,
+                  fontWeight: 700,
                   color: 'var(--lima-fija)',
                 }}
               >
-                TU MATCH CON EL MERCADO
+                Compatibilidad actual
               </span>
               {hoy.suficiente ? (
                 <>
@@ -123,7 +125,7 @@ export default function DiagnosticoResultado() {
                     ofertas de {nombreRol(rol)}
                   </strong>
                   <span style={{ fontSize: 13.5, lineHeight: 1.45, color: 'var(--sobre-noche)' }}>
-                    en {ciudades.join(' y ')} · cumples todas sus obligatorias
+                    En {ciudades.join(' y ')}, cumpliendo todos los requisitos obligatorios
                   </span>
                 </>
               ) : (
@@ -240,7 +242,7 @@ export default function DiagnosticoResultado() {
           </div>
 
           <span style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-            Leído de {archivo} · {fecha}
+            Archivo analizado: {archivo} ({fecha})
           </span>
 
           <button

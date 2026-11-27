@@ -144,8 +144,8 @@ export const SKILLS_DETECTADAS = [
   { k: 'HTML y CSS', y: 0.51, fuente: 'Proyecto domótico: «Desplegué una interfaz usando HTML, CSS y JavaScript».' },
   { k: 'JavaScript', y: 0.55, fuente: 'Proyecto domótico: «Desplegué una interfaz usando HTML, CSS y JavaScript».' },
   { k: 'Python', y: 0.59, fuente: 'Proyecto domótico: «Implementé el Backend con Python y el API Cloud Speech-to-text de Google».' },
-  { k: 'Java', y: 0.73, fuente: 'Habilidades técnicas · Lenguajes: «Java, TypeScript/JavaScript, Python, SQL».' },
-  { k: 'Git', y: 0.80, fuente: 'Habilidades técnicas · Herramientas: «PostgreSQL, MySQL, Git, Docker (conceptos)».' },
+  { k: 'Java', y: 0.73, fuente: 'Habilidades técnicas (Lenguajes): «Java, TypeScript/JavaScript, Python, SQL».' },
+  { k: 'Git', y: 0.80, fuente: 'Habilidades técnicas (Herramientas): «PostgreSQL, MySQL, Git, Docker (conceptos)».' },
   { k: 'Inglés intermedio', y: 0.92, fuente: 'Idiomas: «Inglés (Intermedio B1 – en formación activa)».' },
 ];
 
@@ -201,7 +201,7 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-sum-2',
-      seccion: 'PROYECTO · CADENA DE SUMINISTROS',
+      seccion: 'Proyecto: Cadena de suministros',
       targetId: 'sum-2',
       tipo: 'MEJORA PARA DESARROLLADOR BACKEND JUNIOR',
       peso: 4,
@@ -217,7 +217,7 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-sum-3',
-      seccion: 'PROYECTO · CADENA DE SUMINISTROS',
+      seccion: 'Proyecto: Cadena de suministros',
       targetId: 'sum-3',
       tipo: 'MEJORA PARA DESARROLLADOR BACKEND JUNIOR',
       peso: 3,
@@ -233,7 +233,7 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-dom-3',
-      seccion: 'PROYECTO · CONTROL DOMÓTICO',
+      seccion: 'Proyecto: Control domótico',
       targetId: 'dom-3',
       tipo: 'MEJORA PARA DESARROLLADOR BACKEND JUNIOR',
       peso: 2,
@@ -253,7 +253,7 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-deb-1',
-      seccion: 'PROYECTO · SERVIDOR DEBIAN',
+      seccion: 'Proyecto: Servidor Debian',
       targetId: 'deb-1',
       tipo: 'MEJORA PARA DESARROLLADOR BACKEND JUNIOR',
       peso: 2,
@@ -274,7 +274,7 @@ export const MEJORAS_POR_ROL = {
       tipo: 'OPTIMIZACIÓN ATS DE HABILIDADES',
       peso: 5,
       antes:
-        'Lenguajes: Java, TypeScript/JavaScript, Python, SQL · Frameworks: Spring Boot, FastAPI, Angular',
+        'Lenguajes: Java, TypeScript/JavaScript, Python, SQL / Frameworks: Spring Boot, FastAPI, Angular',
       despues:
         'Backend Core: Java, Spring Boot, Hibernate, APIs REST, SQL (PostgreSQL, MySQL), Git, Docker (conceptos), Python, Linux.',
       kw: ['Java', 'Spring Boot', 'APIs REST', 'SQL', 'Git', 'Docker'],
@@ -317,7 +317,7 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-sum-2',
-      seccion: 'PROYECTO · CADENA DE SUMINISTROS',
+      seccion: 'Proyecto: Cadena de suministros',
       targetId: 'sum-2',
       tipo: 'MEJORA PARA DESARROLLADOR FRONTEND JUNIOR',
       peso: 4,
@@ -333,7 +333,7 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-sum-3',
-      seccion: 'PROYECTO · CADENA DE SUMINISTROS',
+      seccion: 'Proyecto: Cadena de suministros',
       targetId: 'sum-3',
       tipo: 'MEJORA PARA DESARROLLADOR FRONTEND JUNIOR',
       peso: 3,
@@ -348,7 +348,7 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-dom-2',
-      seccion: 'PROYECTO · CONTROL DOMÓTICO',
+      seccion: 'Proyecto: Control domótico',
       targetId: 'dom-2',
       tipo: 'MEJORA PARA DESARROLLADOR FRONTEND JUNIOR',
       peso: 2,
@@ -363,7 +363,7 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-deb-3',
-      seccion: 'PROYECTO · SERVIDOR DEBIAN',
+      seccion: 'Proyecto: Servidor Debian',
       targetId: 'deb-3',
       tipo: 'MEJORA PARA DESARROLLADOR FRONTEND JUNIOR',
       peso: 2,
@@ -382,7 +382,7 @@ export const MEJORAS_POR_ROL = {
       tipo: 'OPTIMIZACIÓN ATS DE HABILIDADES',
       peso: 5,
       antes:
-        'Lenguajes: Java, TypeScript/JavaScript, Python, SQL · Frameworks: Spring Boot, FastAPI, Angular',
+        'Lenguajes: Java, TypeScript/JavaScript, Python, SQL / Frameworks: Spring Boot, FastAPI, Angular',
       despues:
         'Frontend Core: Angular, TypeScript, JavaScript, HTML5, CSS3, Bootstrap, APIs REST, Git, Responsive Design, Scrum.',
       kw: ['Angular', 'TypeScript', 'JavaScript', 'HTML5, CSS3', 'APIs REST', 'Git'],
@@ -424,7 +424,7 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-sum-1',
-      seccion: 'PROYECTO · CADENA DE SUMINISTROS',
+      seccion: 'Proyecto: Cadena de suministros',
       targetId: 'sum-1',
       tipo: 'MEJORA PARA ANALISTA QA',
       peso: 3,
@@ -440,7 +440,7 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-sum-2',
-      seccion: 'PROYECTO · CADENA DE SUMINISTROS',
+      seccion: 'Proyecto: Cadena de suministros',
       targetId: 'sum-2',
       tipo: 'MEJORA PARA ANALISTA QA',
       peso: 4,
@@ -456,7 +456,7 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-sum-3',
-      seccion: 'PROYECTO · CADENA DE SUMINISTROS',
+      seccion: 'Proyecto: Cadena de suministros',
       targetId: 'sum-3',
       tipo: 'MEJORA PARA ANALISTA QA',
       peso: 2,
@@ -472,7 +472,7 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-dom-1',
-      seccion: 'PROYECTO · CONTROL DOMÓTICO',
+      seccion: 'Proyecto: Control domótico',
       targetId: 'dom-1',
       tipo: 'MEJORA PARA ANALISTA QA',
       peso: 2,
@@ -492,7 +492,7 @@ export const MEJORAS_POR_ROL = {
       tipo: 'OPTIMIZACIÓN ATS DE HABILIDADES',
       peso: 5,
       antes:
-        'Lenguajes: Java, TypeScript/JavaScript, Python, SQL · Frameworks: Spring Boot, FastAPI, Angular',
+        'Lenguajes: Java, TypeScript/JavaScript, Python, SQL / Frameworks: Spring Boot, FastAPI, Angular',
       despues:
         'QA Core: Pruebas Funcionales, Pruebas de API (REST/JSON), SQL (PostgreSQL, MySQL), Análisis de Requerimientos, Scrum, Git, Casos de Prueba, Java, Python.',
       kw: ['Pruebas Funcionales', 'Pruebas de API', 'SQL', 'Casos de Prueba', 'Scrum', 'Git'],
@@ -534,7 +534,7 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-sum-3',
-      seccion: 'PROYECTO · CADENA DE SUMINISTROS',
+      seccion: 'Proyecto: Cadena de suministros',
       targetId: 'sum-3',
       tipo: 'MEJORA PARA ANALISTA DE DATOS JUNIOR',
       peso: 4,
@@ -550,7 +550,7 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-dom-3',
-      seccion: 'PROYECTO · CONTROL DOMÓTICO',
+      seccion: 'Proyecto: Control domótico',
       targetId: 'dom-3',
       tipo: 'MEJORA PARA ANALISTA DE DATOS JUNIOR',
       peso: 2,
@@ -586,7 +586,7 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-deb-2',
-      seccion: 'PROYECTO · SERVIDOR DEBIAN',
+      seccion: 'Proyecto: Servidor Debian',
       targetId: 'deb-2',
       tipo: 'MEJORA PARA ANALISTA DE DATOS JUNIOR',
       peso: 2,
@@ -606,7 +606,7 @@ export const MEJORAS_POR_ROL = {
       tipo: 'OPTIMIZACIÓN ATS DE HABILIDADES',
       peso: 5,
       antes:
-        'Lenguajes: Java, TypeScript/JavaScript, Python, SQL · Frameworks: Spring Boot, FastAPI, Angular',
+        'Lenguajes: Java, TypeScript/JavaScript, Python, SQL / Frameworks: Spring Boot, FastAPI, Angular',
       despues:
         'Datos Core: SQL (PostgreSQL, MySQL), Python, Modelado ER, Normalización de BD, Oracle Dev Gym, Git, Análisis de Requerimientos, Metodología Scrum.',
       kw: ['SQL (PostgreSQL, MySQL)', 'Python', 'Modelado ER', 'Oracle Dev Gym', 'Git'],
@@ -648,7 +648,7 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-dom-3',
-      seccion: 'PROYECTO · CONTROL DOMÓTICO',
+      seccion: 'Proyecto: Control domótico',
       targetId: 'dom-3',
       tipo: 'MEJORA PARA INGENIERO DE IA / DATA SCIENCE',
       peso: 3,
@@ -684,7 +684,7 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-sum-3',
-      seccion: 'PROYECTO · CADENA DE SUMINISTROS',
+      seccion: 'Proyecto: Cadena de suministros',
       targetId: 'sum-3',
       tipo: 'MEJORA PARA INGENIERO DE IA / DATA SCIENCE',
       peso: 3,
@@ -699,7 +699,7 @@ export const MEJORAS_POR_ROL = {
     },
     {
       id: 'm-deb-1',
-      seccion: 'PROYECTO · SERVIDOR DEBIAN',
+      seccion: 'Proyecto: Servidor Debian',
       targetId: 'deb-1',
       tipo: 'MEJORA PARA INGENIERO DE IA / DATA SCIENCE',
       peso: 2,
@@ -719,7 +719,7 @@ export const MEJORAS_POR_ROL = {
       tipo: 'OPTIMIZACIÓN ATS DE HABILIDADES',
       peso: 5,
       antes:
-        'Lenguajes: Java, TypeScript/JavaScript, Python, SQL · Frameworks: Spring Boot, FastAPI, Angular',
+        'Lenguajes: Java, TypeScript/JavaScript, Python, SQL / Frameworks: Spring Boot, FastAPI, Angular',
       despues:
         'IA & Datos: Python, FastAPI, Google Cloud AI APIs, SQL (PostgreSQL, MySQL), Linux (Debian), Git, Lógica Digital, C/C++, Docker (conceptos).',
       kw: ['Python', 'FastAPI', 'Google Cloud AI APIs', 'SQL', 'Linux (Debian)', 'Git'],
