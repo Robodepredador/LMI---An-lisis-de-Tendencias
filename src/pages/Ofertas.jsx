@@ -1,120 +1,853 @@
-// Matchmaker. No leas 30 avisos: empieza por los que te faltan menos.
+// Ofertas para mí · vista dividida (lista + detalle con estructura de portal).
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { calc, ordenarOfertas, tonoMatch } from '../lib/mercado.js';
-import { BarraMatch, BloqueoPro, Cabecera, SinDiagnostico } from '../components/mercado.jsx';
+import { useApp } from '../store.js';
+import { nombreRol, urlPortal } from '../data/mercado.js';
+import { calc, estadoRequisito, ordenarOfertas, rutaDe } from '../lib/mercado.js';
+import { BloqueoPro, SinDiagnostico } from '../components/mercado.jsx';
 import { useMotor } from '../lib/motor.js';
+import Lumi from '../mascota/Lumi.jsx';
 
-function Tarjeta({ m }) {
-  const { oferta } = m;
-  const tono = tonoMatch(m.pct);
+const MODALIDADES = ['Todas', 'Remoto', 'Híbrido', 'Presencial'];
+
+function AnilloMatch({ pct, size = 54, fondoCentro = 'var(--bg-surface)' }) {
+  const colorAnillo = pct === 100
+    ? 'var(--dato-4)'
+    : pct >= 50
+      ? 'var(--accent)'
+      : 'var(--alerta)';
+  const interior = size === 72 ? 58 : 44;
   return (
     <div
-      className="fila"
       style={{
-        gap: 20, padding: 20, alignItems: 'stretch', flexWrap: 'wrap',
-        borderRadius: 'var(--radio-xl)', background: 'var(--bg-surface)',
-        border: '1px solid var(--linea)',
+        width: size,
+        height: size,
+        borderRadius: '50%',
+        flex: 'none',
+        background: `conic-gradient(${colorAnillo} ${pct * 3.6}deg, var(--linea) 0)`,
+        display: 'grid',
+        placeItems: 'center',
       }}
     >
-      <div className="pila" style={{ gap: 10, flex: 1, minWidth: 240 }}>
-        <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-          {oferta.empresa} · {oferta.portal} · hace {oferta.dias} {oferta.dias === 1 ? 'día' : 'días'}
-        </span>
-        <strong className="display" style={{ fontSize: 20, lineHeight: 1.2 }}>{oferta.puesto}</strong>
-        <div className="chips">
-          <span className="insignia">{oferta.ciudad}</span>
-          <span className="insignia">{oferta.modalidad}</span>
-          <span className="insignia">{oferta.sueldo}</span>
-        </div>
-        <div className="chips">
-          {m.obligatorias.map((r) => (
-            <span
-              key={r.k}
-              style={{
-                fontSize: 12, fontWeight: 600, padding: '4px 10px', borderRadius: 'var(--radio-full)',
-                background: m.tiene(r) ? 'var(--resalte)' : 'var(--alerta-bg)',
-                color: m.tiene(r) ? 'var(--resalte-fg)' : 'var(--alerta-fg)',
-              }}
-            >
-              {m.tiene(r) ? '✓' : '✗'} {r.k}
-            </span>
-          ))}
-        </div>
-        {m.faltan.length > 0 && (
-          <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-            Te falta: <strong style={{ color: 'var(--alerta-fg)' }}>{m.faltan.join(', ')}</strong>
-          </span>
-        )}
-        {m.faltan.length === 0 && (
-          <span style={{ fontSize: 13, color: 'var(--resalte-fg)', fontWeight: 600 }}>
-            Cumples todas sus obligatorias. Puedes postular hoy.
-          </span>
-        )}
-      </div>
-
       <div
-        className="pila"
         style={{
-          gap: 8, width: 170, flex: 'none', padding: 16, alignItems: 'center',
-          borderRadius: 'var(--radio-lg)', background: tono.bg, color: tono.fg,
-          justifyContent: 'center',
+          width: interior,
+          height: interior,
+          borderRadius: '50%',
+          background: fondoCentro,
+          display: 'grid',
+          placeItems: 'center',
+          fontSize: size === 72 ? 15 : 13,
+          fontWeight: 800,
+          color: 'var(--text-primary)',
+          lineHeight: 1,
         }}
       >
-        <span style={{ fontSize: 40, fontWeight: 800, lineHeight: 1 }}>{m.pct}%</span>
-        <span style={{ fontSize: 12.5, textAlign: 'center' }}>
-          {m.obligHechas} de {m.obligTotal} obligatorias
-        </span>
-        <div style={{ width: '100%' }}><BarraMatch pct={m.pct} alto={6} /></div>
-        <span style={{ fontSize: 12, opacity: 0.85 }}>
-          deseables {m.desHechas}/{m.desTotal}
-        </span>
-        <Link to={`/ofertas/${oferta.id}`} className="btn btn--linea" style={{ padding: '8px 14px', fontSize: 13, borderColor: 'currentColor', color: 'inherit' }}>
-          Ver detalle
-        </Link>
+        {pct}%
       </div>
     </div>
   );
 }
 
+function LogoEmpresa({ empresa, logo, size = 44 }) {
+  const inicial = (empresa || '?').trim()[0]?.toUpperCase() || '?';
+  const token = logo || 'dato-2';
+  return (
+    <div
+      aria-hidden="true"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: 12,
+        flex: 'none',
+        background: 'var(--bg-elevated)',
+        color: `var(--${token})`,
+        display: 'grid',
+        placeItems: 'center',
+        fontSize: 20,
+        fontWeight: 800,
+      }}
+    >
+      {inicial}
+    </div>
+  );
+}
+
+function TarjetaLista({ m, seleccionada, guardada, postulada, onSeleccionar }) {
+  const { oferta } = m;
+  const [hover, setHover] = useState(false);
+
+  return (
+    <button
+      type="button"
+      onClick={onSeleccionar}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 14,
+        width: '100%',
+        textAlign: 'left',
+        padding: 16,
+        borderRadius: 20,
+        background: 'var(--bg-surface)',
+        border: seleccionada
+          ? '2px solid var(--accent)'
+          : hover
+            ? '2px solid var(--borde-campo)'
+            : '2px solid transparent',
+        boxShadow: seleccionada ? 'var(--sombra-panel)' : 'none',
+        cursor: 'pointer',
+        transition: 'border-color var(--duration) var(--ease-out), box-shadow var(--duration) var(--ease-out)',
+      }}
+    >
+      <LogoEmpresa empresa={oferta.empresa} logo={oferta.logo} size={44} />
+
+      <div className="pila" style={{ gap: 4, flex: 1, minWidth: 0 }}>
+        <strong style={{ fontSize: 15.5, fontWeight: 700, lineHeight: 1.25, color: 'var(--text-primary)' }}>
+          {oferta.puesto}
+        </strong>
+        <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+          {oferta.empresa} · {oferta.ciudad} · {oferta.modalidad}
+        </span>
+        <strong style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary)' }}>
+          {oferta.sueldo}
+        </strong>
+        <span
+          style={{
+            fontSize: 12.5,
+            fontWeight: 600,
+            color: m.faltan.length === 0 ? 'var(--dato-4)' : 'var(--alerta-fg)',
+          }}
+        >
+          {m.faltan.length === 0
+            ? '✓ Cumples todas las obligatorias'
+            : `Te falta: ${m.faltan.join(', ')}`}
+        </span>
+        <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+          {oferta.portal} · hace {oferta.dias} {oferta.dias === 1 ? 'día' : 'días'}
+          {guardada ? ' · Guardada' : ''}
+          {postulada ? ' · Postulaste' : ''}
+        </span>
+      </div>
+
+      <AnilloMatch pct={m.pct} size={54} fondoCentro="var(--bg-surface)" />
+    </button>
+  );
+}
+
 export default function Ofertas() {
-  const { listo, rol, skills, ciudades, esPro } = useMotor();
-  const [orden, setOrden] = useState('brecha');
+  const { listo, rol, skills, ciudades, esPro, perfil } = useMotor();
+  const ofertasUI = useApp((s) => s.ofertasUI);
+  const setOfertasUI = useApp((s) => s.setOfertasUI);
+  const alternarGuardada = useApp((s) => s.alternarGuardada);
+  const marcarPaso = useApp((s) => s.marcarPaso);
+
+  const [notaAbierta, setNotaAbierta] = useState(false);
+  const [toast, setToast] = useState('');
+  const tToast = useRef(null);
+  const cleanupPostular = useRef(null);
+
+  useEffect(
+    () => () => {
+      clearTimeout(tToast.current);
+      cleanupPostular.current?.();
+    },
+    [],
+  );
 
   if (!listo) return <SinDiagnostico que="La lista de ofertas" />;
 
-  const lista = ordenarOfertas(rol, skills, orden);
+  const avisar = (texto) => {
+    clearTimeout(tToast.current);
+    setToast(texto);
+    tToast.current = setTimeout(() => setToast(''), 2600);
+  };
+
+  const ordenMotor = ofertasUI.orden === 'fecha' ? 'fecha' : 'brecha';
+  const todasOrdenadas = ordenarOfertas(rol, skills, ordenMotor);
   const mercado = calc(rol, skills, ciudades);
-  const calzaCompleto = lista.filter((m) => m.faltan.length === 0).length;
+  const horasSemana = perfil?.tiempoSemanal ?? 6;
+  const rutaActual = rutaDe(rol, skills, ciudades, horasSemana);
+
+  const noPostuladas = todasOrdenadas.filter((m) => !ofertasUI.postuladas.includes(m.oferta.id));
+  const k = noPostuladas.filter((m) => m.faltan.length === 0).length;
+  const resto = noPostuladas.length - k;
+  const calzaCompleto = todasOrdenadas.filter((m) => m.faltan.length === 0).length;
+
+  const cntRec = noPostuladas.length;
+  const cntGuard = todasOrdenadas.filter((m) => ofertasUI.guardadas.includes(m.oferta.id)).length;
+  const cntPost = todasOrdenadas.filter((m) => ofertasUI.postuladas.includes(m.oferta.id)).length;
+
+  let lista = todasOrdenadas;
+  if (ofertasUI.tab === 'guard') {
+    lista = lista.filter((m) => ofertasUI.guardadas.includes(m.oferta.id));
+  } else if (ofertasUI.tab === 'post') {
+    lista = lista.filter((m) => ofertasUI.postuladas.includes(m.oferta.id));
+  } else {
+    lista = lista.filter((m) => !ofertasUI.postuladas.includes(m.oferta.id));
+  }
+  if (ofertasUI.modalidad !== 'Todas') {
+    lista = lista.filter((m) => m.oferta.modalidad === ofertasUI.modalidad);
+  }
+
+  const activa = lista.find((m) => m.oferta.id === ofertasUI.seleccionada) || lista[0] || null;
+  const pegajoso = esPro;
+
+  const onPostular = (id) => {
+    cleanupPostular.current?.();
+    let hecho = false;
+    const disparar = () => {
+      if (hecho) return;
+      hecho = true;
+      document.removeEventListener('visibilitychange', volver);
+      clearTimeout(fallback);
+      cleanupPostular.current = null;
+      setOfertasUI({ preguntaPostulacion: id });
+    };
+    const volver = () => {
+      if (document.visibilityState === 'visible') disparar();
+    };
+    document.addEventListener('visibilitychange', volver);
+    // Red de seguridad: si el navegador bloquea la pestaña nueva, no queda colgado.
+    const fallback = setTimeout(disparar, 60000);
+    cleanupPostular.current = () => {
+      hecho = true;
+      document.removeEventListener('visibilitychange', volver);
+      clearTimeout(fallback);
+    };
+  };
+
+  const confirmarPostulacion = (id) => {
+    setOfertasUI({
+      postuladas: ofertasUI.postuladas.includes(id)
+        ? ofertasUI.postuladas
+        : [...ofertasUI.postuladas, id],
+      preguntaPostulacion: null,
+    });
+    avisar('Listo. Pasó a «Postuladas».');
+  };
+
+  const deshacerPostulacion = (id) => {
+    setOfertasUI({
+      postuladas: ofertasUI.postuladas.filter((x) => x !== id),
+    });
+  };
+
+  const toggleGuardar = (id) => {
+    const ya = ofertasUI.guardadas.includes(id);
+    alternarGuardada(id);
+    avisar(ya ? 'Quitada de guardadas.' : 'Guardada. La encuentras en «Guardadas».');
+  };
+
+  // Estado vacío según pestaña / modalidad
+  const renderVacio = () => {
+    let titulo = `No hay ofertas en modalidad ${ofertasUI.modalidad}`;
+    let texto = 'Prueba con otra modalidad o quita el filtro.';
+    let ctaTexto = 'Quitar filtro';
+    let ctaAccion = () => setOfertasUI({ modalidad: 'Todas' });
+
+    if (ofertasUI.tab === 'guard' && cntGuard === 0) {
+      titulo = 'Aún no guardas ofertas';
+      texto = 'Usa «Guardar» en cualquier aviso para volver a él después.';
+      ctaTexto = 'Ver recomendadas';
+      ctaAccion = () => setOfertasUI({ tab: 'rec', modalidad: 'Todas' });
+    } else if (ofertasUI.tab === 'post' && cntPost === 0) {
+      titulo = 'Todavía no registras postulaciones';
+      texto = 'Cuando postules en el portal, vuelve y Lumi te preguntará si lo hiciste para llevar la cuenta aquí.';
+      ctaTexto = 'Ver recomendadas';
+      ctaAccion = () => setOfertasUI({ tab: 'rec', modalidad: 'Todas' });
+    }
+
+    return (
+      <div
+        className="pila"
+        style={{
+          alignItems: 'center',
+          textAlign: 'center',
+          gap: 12,
+          padding: 40,
+          borderRadius: 24,
+          border: '2px dashed var(--borde-campo)',
+          background: 'var(--bg-surface)',
+        }}
+      >
+        <strong style={{ fontSize: 18, fontWeight: 700 }}>{titulo}</strong>
+        <p style={{ fontSize: 14, color: 'var(--text-secondary)', maxWidth: 440, lineHeight: 1.5, margin: 0 }}>
+          {texto}
+        </p>
+        <button type="button" className="btn btn--linea" onClick={ctaAccion} style={{ marginTop: 4 }}>
+          {ctaTexto}
+        </button>
+      </div>
+    );
+  };
+
+  const renderDetalle = () => {
+    if (!activa) return null;
+    const { oferta } = activa;
+    const guardada = ofertasUI.guardadas.includes(oferta.id);
+    const postulada = ofertasUI.postuladas.includes(oferta.id);
+    const mostrarPregunta = ofertasUI.preguntaPostulacion === oferta.id && !postulada;
+    const faltaPrimera = activa.faltan[0] || null;
+    const horasFalta = faltaPrimera
+      ? rutaActual.find((p) => p.skill === faltaPrimera)?.horas
+      : null;
+    const responsabilidades = oferta.req.filter((r) => r.t === 'O').map((r) => r.f);
+    const fondoCalzas = activa.pct === 100 ? 'var(--match-ok-bg)' : 'var(--bg-elevated)';
+
+    return (
+      <div
+        className="pila"
+        style={{
+          gap: 20,
+          padding: 28,
+          borderRadius: 24,
+          background: 'var(--bg-surface)',
+          border: '1px solid var(--linea)',
+          boxShadow: 'var(--sombra-panel)',
+        }}
+      >
+        {/* Cabecera del detalle */}
+        <div className="pila" style={{ gap: 12 }}>
+          <div className="fila" style={{ gap: 12, alignItems: 'center' }}>
+            <LogoEmpresa empresa={oferta.empresa} logo={oferta.logo} size={48} />
+            <div className="pila" style={{ gap: 2 }}>
+              <strong style={{ fontSize: 15, fontWeight: 700 }}>{oferta.empresa}</strong>
+              <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                {oferta.ciudad} · publicado en {oferta.portal} hace {oferta.dias}{' '}
+                {oferta.dias === 1 ? 'día' : 'días'}
+              </span>
+            </div>
+          </div>
+
+          <h2
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: 28,
+              fontWeight: 700,
+              lineHeight: 1.15,
+              margin: 0,
+            }}
+          >
+            {oferta.puesto}
+          </h2>
+
+          <div className="fila" style={{ gap: 10, alignItems: 'center' }}>
+            <span style={{ fontSize: 18, fontWeight: 800 }}>
+              {oferta.sueldo}{' '}
+              <span style={{ fontSize: 13, fontWeight: 400, color: 'var(--text-secondary)' }}>
+                al mes
+              </span>
+            </span>
+            <span className="insignia">{oferta.modalidad}</span>
+            <span className="insignia">Tiempo completo</span>
+          </div>
+        </div>
+
+        {/* Banda noche: ¿Pudiste postular? */}
+        {mostrarPregunta && (
+          <div
+            className="fila animate-fade-up"
+            style={{
+              gap: 12,
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              background: 'var(--bg-noche)',
+              color: 'var(--blanco-fijo)',
+              borderRadius: 16,
+              padding: '12px 14px',
+            }}
+          >
+            <div className="fila" style={{ gap: 10, alignItems: 'center' }}>
+              <Lumi pose="saluda" alto={34} />
+              <strong style={{ fontSize: 13.5, color: 'var(--blanco-fijo)' }}>
+                ¿Pudiste postular en {oferta.portal}?
+              </strong>
+            </div>
+            <div className="fila" style={{ gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => confirmarPostulacion(oferta.id)}
+                style={{
+                  background: 'var(--lima-fija)',
+                  color: 'var(--sobre-lima-fija)',
+                  border: 0,
+                  borderRadius: 'var(--radio-full)',
+                  padding: '7px 14px',
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Sí, postulé
+              </button>
+              <button
+                type="button"
+                onClick={() => setOfertasUI({ preguntaPostulacion: null })}
+                style={{
+                  background: 'transparent',
+                  color: 'var(--blanco-fijo)',
+                  border: '1px solid var(--sobre-noche)',
+                  borderRadius: 'var(--radio-full)',
+                  padding: '7px 14px',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Todavía no
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Banda verde cuando ya postuló (--match-ok-bg sigue el tema) */}
+        {postulada && (
+          <div
+            className="fila"
+            style={{
+              gap: 12,
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              background: 'var(--match-ok-bg)',
+              color: 'var(--text-primary)',
+              borderRadius: 14,
+              padding: '12px 16px',
+              fontSize: 13.5,
+              fontWeight: 600,
+            }}
+          >
+            <span>✓ Postulaste a esta oferta. La encuentras en «Postuladas».</span>
+            <button
+              type="button"
+              onClick={() => deshacerPostulacion(oferta.id)}
+              style={{
+                background: 'none',
+                border: 0,
+                padding: 0,
+                color: 'var(--accent)',
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Deshacer
+            </button>
+          </div>
+        )}
+
+        {/* CTAs según match */}
+        <div className="fila" style={{ gap: 10 }}>
+          {activa.pct === 100 ? (
+            <a
+              href={urlPortal(oferta)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn--acento"
+              onClick={() => onPostular(oferta.id)}
+            >
+              Postular en {oferta.portal} ↗
+            </a>
+          ) : (
+            <>
+              <Link
+                to={`/ruta?skill=${encodeURIComponent(faltaPrimera)}`}
+                className="btn btn--acento"
+              >
+                Aprender {faltaPrimera}
+                {horasFalta ? ` · ${horasFalta} h` : ''}
+              </Link>
+              <a
+                href={urlPortal(oferta)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn--linea"
+                onClick={() => onPostular(oferta.id)}
+              >
+                Postular igual ↗
+              </a>
+            </>
+          )}
+
+          <Link to={`/cv?oferta=${oferta.id}`} className="btn btn--linea">
+            Ajustar mi CV para esta oferta
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => toggleGuardar(oferta.id)}
+            aria-pressed={guardada}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '12px 18px',
+              borderRadius: 'var(--radio-full)',
+              border: guardada ? '1px solid var(--accent)' : '1px solid var(--linea)',
+              background: guardada ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+              color: guardada ? 'var(--accent)' : 'var(--text-primary)',
+              fontSize: 14,
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill={guardada ? 'currentColor' : 'none'}
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+            </svg>
+            {guardada ? 'Guardada' : 'Guardar'}
+          </button>
+        </div>
+
+        {/* Caja «Cómo calzas» con lista única de requisitos */}
+        <div
+          className="pila"
+          style={{
+            gap: 16,
+            borderRadius: 20,
+            padding: 20,
+            background: fondoCalzas,
+            color: 'var(--text-primary)',
+          }}
+        >
+          <div className="fila" style={{ gap: 16, alignItems: 'center' }}>
+            <AnilloMatch pct={activa.pct} size={72} fondoCentro={fondoCalzas} />
+            <div className="pila" style={{ gap: 4, flex: 1, minWidth: 180 }}>
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 800,
+                  letterSpacing: '.06em',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                CÓMO CALZAS
+              </span>
+              <strong style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.35 }}>
+                {activa.pct === 100
+                  ? 'Cumples todas las obligatorias. Puedes postular hoy.'
+                  : `Te falta ${activa.faltan.join(' y ')} para cumplir todas las obligatorias.`}
+              </strong>
+              <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+                {activa.obligHechas} de {activa.obligTotal} obligatorias · {activa.desHechas} de{' '}
+                {activa.desTotal} deseables
+              </span>
+            </div>
+          </div>
+
+          <div className="pila" style={{ gap: 0 }}>
+            {oferta.req.map((req) => {
+              const est = estadoRequisito(req, skills);
+              return (
+                <div
+                  key={req.k}
+                  className="pila"
+                  style={{ gap: 4, padding: '12px 0', borderTop: '1px solid var(--linea)' }}
+                >
+                  <div className="fila" style={{ gap: 8, justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div className="fila" style={{ gap: 8, alignItems: 'baseline' }}>
+                      <strong style={{ fontSize: 14 }}>{req.k}</strong>
+                      <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                        {req.t === 'O' ? 'Obligatorio' : 'Deseable'} · {req.n}
+                      </span>
+                    </div>
+                    <span
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 700,
+                        padding: '3px 10px',
+                        borderRadius: 'var(--radio-full)',
+                        background: est.bg,
+                        color: est.fg,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {est.icono} {est.texto}
+                    </span>
+                  </div>
+                  <span style={{ fontSize: 13, fontStyle: 'italic', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                    «{req.f}»
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Secciones del portal (condicionales para roles sin ficha de empresa) */}
+        {oferta.intro && (
+          <div className="pila" style={{ gap: 6 }}>
+            <strong style={{ fontSize: 16, fontWeight: 700 }}>Acerca del empleo</strong>
+            <p style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--text-secondary)', margin: 0 }}>
+              {oferta.intro}
+            </p>
+          </div>
+        )}
+
+        {responsabilidades.length > 0 && (
+          <div className="pila" style={{ gap: 8 }}>
+            <strong style={{ fontSize: 16, fontWeight: 700 }}>Responsabilidades</strong>
+            <ul style={{ margin: 0, paddingLeft: 18, listStyle: 'disc', display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14, lineHeight: 1.55, color: 'var(--text-secondary)' }}>
+              {responsabilidades.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {oferta.beneficios?.length > 0 && (
+          <div className="pila" style={{ gap: 10 }}>
+            <strong style={{ fontSize: 16, fontWeight: 700 }}>Beneficios</strong>
+            <div className="fila" style={{ gap: 8 }}>
+              {oferta.beneficios.map((b) => (
+                <span
+                  key={b}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: 'var(--radio-full)',
+                    background: 'var(--bg-elevated)',
+                    color: 'var(--text-primary)',
+                    fontSize: 13,
+                    fontWeight: 500,
+                  }}
+                >
+                  {b}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {oferta.sobre && (
+          <div
+            className="pila"
+            style={{
+              gap: 6,
+              padding: 18,
+              borderRadius: 16,
+              border: '1px solid var(--linea)',
+            }}
+          >
+            <strong style={{ fontSize: 15, fontWeight: 700 }}>Sobre {oferta.empresa}</strong>
+            <p style={{ fontSize: 13.5, lineHeight: 1.55, color: 'var(--text-secondary)', margin: 0 }}>
+              {oferta.sobre}
+            </p>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   const contenido = (
-    <div className="pila" style={{ gap: 14 }}>
-      {lista.map((m) => <Tarjeta key={m.oferta.id} m={m} />)}
+    <div className="pila" style={{ gap: 18 }}>
+      {/* Barra de controles: pestañas + modalidad + orden */}
+      <div
+        className="fila"
+        style={{
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 14,
+          borderBottom: '1px solid var(--linea)',
+          paddingBottom: 10,
+        }}
+      >
+        <div className="fila" style={{ gap: 18 }}>
+          {[
+            ['rec', 'Recomendadas', cntRec],
+            ['guard', 'Guardadas', cntGuard],
+            ['post', 'Postuladas', cntPost],
+          ].map(([id, label, n]) => {
+            const on = ofertasUI.tab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setOfertasUI({ tab: id })}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  background: 'none',
+                  border: 0,
+                  borderBottom: on ? '3px solid var(--accent)' : '3px solid transparent',
+                  padding: '8px 2px 10px',
+                  marginBottom: -11,
+                  fontSize: 14,
+                  fontWeight: on ? 700 : 500,
+                  color: on ? 'var(--text-primary)' : 'var(--text-secondary)',
+                  cursor: 'pointer',
+                }}
+              >
+                {label}
+                <span
+                  style={{
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    padding: '1px 7px',
+                    borderRadius: 'var(--radio-full)',
+                    background: 'var(--bg-elevated)',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  {n}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="fila" style={{ gap: 8, alignItems: 'center' }}>
+          {MODALIDADES.map((mod) => {
+            const on = ofertasUI.modalidad === mod;
+            return (
+              <button
+                key={mod}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setOfertasUI({ modalidad: mod })}
+                style={{
+                  padding: '6px 13px',
+                  borderRadius: 'var(--radio-full)',
+                  border: on ? '1px solid var(--text-primary)' : '1px solid var(--linea)',
+                  background: on ? 'var(--text-primary)' : 'var(--bg-surface)',
+                  color: on ? 'var(--bg-surface)' : 'var(--text-primary)',
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {mod}
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() =>
+              setOfertasUI({ orden: ofertasUI.orden === 'fecha' ? 'match' : 'fecha' })
+            }
+            style={{
+              padding: '6px 13px',
+              borderRadius: 'var(--radio-full)',
+              border: '1px solid var(--linea)',
+              background: 'var(--bg-surface)',
+              color: 'var(--text-primary)',
+              fontSize: 12.5,
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            Orden: {ofertasUI.orden === 'fecha' ? 'más recientes' : 'mejor match'}
+          </button>
+        </div>
+      </div>
+
+      {/* Lista + detalle o estado vacío */}
+      {lista.length === 0 ? (
+        renderVacio()
+      ) : (
+        <div className="fila" style={{ gap: 20, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <div className="pila" style={{ gap: 12, flex: '1 1 300px', maxWidth: 440, minWidth: 0 }}>
+            {lista.map((m) => (
+              <TarjetaLista
+                key={m.oferta.id}
+                m={m}
+                seleccionada={activa?.oferta.id === m.oferta.id}
+                guardada={ofertasUI.guardadas.includes(m.oferta.id)}
+                postulada={ofertasUI.postuladas.includes(m.oferta.id)}
+                onSeleccionar={() => {
+                  setOfertasUI({ seleccionada: m.oferta.id });
+                  marcarPaso('oferta');
+                }}
+              />
+            ))}
+          </div>
+          <div
+            style={{
+              flex: '2 1 380px',
+              minWidth: 0,
+              position: pegajoso ? 'sticky' : 'static',
+              top: 96,
+            }}
+          >
+            {renderDetalle()}
+          </div>
+        </div>
+      )}
+
+      {toast && (
+        <div
+          role="status"
+          className="animate-fade-up"
+          style={{
+            position: 'fixed',
+            left: '50%',
+            bottom: 28,
+            transform: 'translateX(-50%)',
+            zIndex: 60,
+            background: 'var(--bg-noche)',
+            color: 'var(--blanco-fijo)',
+            padding: '12px 22px',
+            borderRadius: 'var(--radio-full)',
+            fontSize: 13.5,
+            fontWeight: 600,
+            boxShadow: 'var(--sombra-panel)',
+          }}
+        >
+          {toast}
+        </div>
+      )}
     </div>
   );
 
   return (
     <div className="panel">
-      <Cabecera eti="OFERTAS PARA MÍ" titulo="No leas 30 avisos. Empieza por los que te faltan menos.">
-        Ordenadas por la brecha entre tu perfil y los requisitos obligatorios de cada aviso.
-      </Cabecera>
+      {/* Cabecera */}
+      <div className="pila" style={{ gap: 8 }}>
+        <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)', letterSpacing: '.04em' }}>
+          OFERTAS PARA MÍ · {nombreRol(rol).toUpperCase()}
+        </span>
+        <h1 className="display display--pag" style={{ margin: 0 }}>
+          {k === 1 ? '1 oferta para postular hoy' : `${k} ofertas para postular hoy`}
+        </h1>
+        <p style={{ fontSize: 14.5, color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
+          y {resto} a una o dos skills de distancia. Ordenadas por cuánto cumples de lo obligatorio.{' '}
+          <button
+            type="button"
+            onClick={() => setNotaAbierta((v) => !v)}
+            style={{
+              background: 'none',
+              border: 0,
+              padding: 0,
+              color: 'var(--accent)',
+              fontSize: 14,
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            ¿De dónde salen?
+          </button>
+        </p>
 
-      {esPro && (
-        <>
-          {/* El número que promete la tarjeta y el que entrega la lista no son
-              el mismo, y hay que decirlo: un tester que paga esperando 216 y
-              recibe 8 deja de evaluar el producto y empieza a evaluar si la
-              app está terminada. */}
-          <div className="nota">
+        {notaAbierta && (
+          <div className="nota animate-fade" style={{ marginTop: 4 }}>
             <span className="pila" style={{ gap: 4 }}>
-              {/* Con 0 alcanzables la nota de honestidad se vuelve absurda
-                  ("los 8 avisos que tenemos cargados de esas 0"): ahí lo
-                  honesto es decir que todavía no calza con ninguna. */}
               <strong style={{ fontSize: 14.5 }}>
                 {mercado.N === 0
-                  ? `Todavía no cumples todas las obligatorias de ninguna, pero en estos ${lista.length} avisos estás más cerca`
-                  : `Te mostramos los ${lista.length} avisos que tenemos cargados de esas ${mercado.N.toLocaleString('es-PE')}`}
+                  ? `Todavía no cumples todas las obligatorias de ninguna, pero en estos ${todasOrdenadas.length} avisos estás más cerca`
+                  : `Te mostramos los ${todasOrdenadas.length} avisos que tenemos cargados de esas ${mercado.N.toLocaleString('es-PE')}`}
               </strong>
               <span style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                 {mercado.N === 0
@@ -123,27 +856,18 @@ export default function Ofertas() {
               </span>
             </span>
           </div>
+        )}
+      </div>
 
-          <div className="fila" style={{ gap: 8 }}>
-            {[['brecha', 'Menor brecha'], ['fecha', 'Más recientes']].map(([k, t]) => (
-              <button
-                key={k}
-                type="button"
-                className={`chip chip--opcion${orden === k ? ' chip--on' : ''}`}
-                onClick={() => setOrden(k)}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-
-      {esPro ? contenido : (
+      {esPro ? (
+        contenido
+      ) : (
         <BloqueoPro
-          titulo={mercado.N === 0
-            ? 'Mira en cuáles estás más cerca de calzar.'
-            : `Ya calzas con ${mercado.N.toLocaleString('es-PE')} ofertas. Te muestro cuáles.`}
+          titulo={
+            mercado.N === 0
+              ? 'Mira en cuáles estás más cerca de calzar.'
+              : `Ya calzas con ${mercado.N.toLocaleString('es-PE')} ofertas. Te muestro cuáles.`
+          }
           detalle="Cada aviso con su texto, qué te falta para postular y el enlace al portal."
           destino="/ofertas"
         >

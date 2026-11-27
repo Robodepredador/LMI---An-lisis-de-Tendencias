@@ -149,21 +149,35 @@ export const CANDIDATAS = {
    t: 'O' obligatorio · 'D' deseable
    ═══════════════════════════════════════════════════════════════════ */
 export const OFERTAS = [
+  // `intro`, `sobre`, `beneficios` y `logo` solo están cargados en los 8 avisos
+  // de Backend Jr: son el rol de la demo. El detalle oculta la sección que falte.
   // ── Backend junior (los 6 del prototipo, sin reescribir, más 2) ──
-  { id: 'b1', rol: 'desarrollador-backend-jr', empresa: 'Logística Pacífico', puesto: 'Programador Java junior', ciudad: 'Arequipa', modalidad: 'Presencial', sueldo: 'S/ 2,600 – 3,000', portal: 'Bumeran', dias: 2, req: [
+  { id: 'b1', rol: 'desarrollador-backend-jr', empresa: 'Logística Pacífico', logo: 'dato-5', puesto: 'Programador Java junior', ciudad: 'Arequipa', modalidad: 'Presencial', sueldo: 'S/ 2,600 – 3,000', portal: 'Bumeran', dias: 2,
+    intro: 'Buscamos un programador Java junior para el equipo que mantiene el sistema de despacho y rutas de la flota. Trabajarás con dos desarrolladores senior que revisan cada cambio.',
+    sobre: 'Operador logístico del sur del país con flota propia y 14 centros de distribución.',
+    beneficios: ['Planilla completa desde el primer mes', 'Capacitación en Java y Spring', 'Movilidad en turnos de noche'],
+    req: [
     { k: 'Java', t: 'O', n: 'Intermedio', f: 'Mantener y mejorar el sistema de despacho escrito en Java 11.' },
     { k: 'SQL', t: 'O', n: 'Básico', f: 'Consultas en Oracle para reportes de rutas y entregas.' },
     { k: 'Git', t: 'O', n: 'Básico', f: 'Versionar cambios en el repositorio del equipo.' },
     { k: 'Docker', t: 'D', n: 'Básico', f: 'Deseable: conocer Docker para levantar el ambiente local.' },
     { k: 'Spring Boot', t: 'D', n: 'Básico', f: 'Deseable: haber usado Spring Boot en algún proyecto.' },
   ] },
-  { id: 'b2', rol: 'desarrollador-backend-jr', empresa: 'Banco del Altiplano', puesto: 'Practicante de desarrollo de software', ciudad: 'Lima', modalidad: 'Presencial', sueldo: 'S/ 1,500', portal: 'Computrabajo', dias: 1, req: [
+  { id: 'b2', rol: 'desarrollador-backend-jr', empresa: 'Banco del Altiplano', logo: 'dato-1', puesto: 'Practicante de desarrollo de software', ciudad: 'Lima', modalidad: 'Presencial', sueldo: 'S/ 1,500', portal: 'Computrabajo', dias: 1,
+    intro: 'Practicante para el equipo de desarrollo de módulos internos del banco. Ideal para estudiantes de los últimos ciclos que quieran entrar a banca.',
+    sobre: 'Banco regional con 60 agencias en el sur andino y un área de TI de 120 personas.',
+    beneficios: ['Horario de 6 horas compatible con clases', 'Convenio de prácticas preprofesionales', 'Opción de contratación al egresar'],
+    req: [
     { k: 'Java', t: 'O', n: 'Básico', f: 'Apoyar en el desarrollo de módulos internos en Java.' },
     { k: 'SQL', t: 'O', n: 'Básico', f: 'Elaborar consultas SQL para validar datos de clientes.' },
     { k: 'Git', t: 'D', n: 'Básico', f: 'Deseable: manejo de Git.' },
     { k: 'APIs REST', t: 'D', n: 'Básico', f: 'Deseable: haber consumido servicios REST.' },
   ] },
-  { id: 'b3', rol: 'desarrollador-backend-jr', empresa: 'Fintech Andina', puesto: 'Desarrollador Backend junior (Java)', ciudad: 'Lima', modalidad: 'Híbrido', sueldo: 'S/ 3,200 – 3,800', portal: 'Computrabajo', dias: 3, req: [
+  { id: 'b3', rol: 'desarrollador-backend-jr', empresa: 'Fintech Andina', logo: 'dato-3', puesto: 'Desarrollador Backend junior (Java)', ciudad: 'Lima', modalidad: 'Híbrido', sueldo: 'S/ 3,200 – 3,800', portal: 'Computrabajo', dias: 3,
+    intro: 'Desarrollador backend junior para el core de pagos. Vas a construir microservicios que procesan miles de transacciones al día.',
+    sobre: 'Plataforma de pagos para pymes con más de 40 000 comercios afiliados.',
+    beneficios: ['Híbrido: 2 días en oficina', 'Seguro EPS', 'Presupuesto anual de formación'],
+    req: [
     { k: 'Java', t: 'O', n: 'Intermedio', f: 'Desarrollar y mantener microservicios en Java 17 con Spring Boot para el core de pagos.' },
     { k: 'SQL', t: 'O', n: 'Intermedio', f: 'Escribir consultas y procedimientos en PostgreSQL para la conciliación diaria.' },
     { k: 'Git', t: 'O', n: 'Básico', f: 'Trabajar con Git Flow y revisiones de código en GitLab.' },
@@ -171,21 +185,33 @@ export const OFERTAS = [
     { k: 'Docker', t: 'D', n: 'Básico', f: 'Deseable: empaquetar servicios en contenedores para los ambientes de QA.' },
     { k: 'Inglés intermedio', t: 'D', n: 'Intermedio', f: 'Deseable: leer documentación técnica en inglés.' },
   ] },
-  { id: 'b4', rol: 'desarrollador-backend-jr', empresa: 'Kallpa Digital', puesto: 'Desarrollador Backend junior (Python)', ciudad: 'Arequipa', modalidad: 'Remoto', sueldo: 'S/ 2,800 – 3,300', portal: 'LinkedIn', dias: 5, req: [
+  { id: 'b4', rol: 'desarrollador-backend-jr', empresa: 'Kallpa Digital', logo: 'dato-4', puesto: 'Desarrollador Backend junior (Python)', ciudad: 'Arequipa', modalidad: 'Remoto', sueldo: 'S/ 2,800 – 3,300', portal: 'LinkedIn', dias: 5,
+    intro: 'Desarrollador backend junior para construir servicios en Python para clientes de retail. Equipo remoto con mentoría semanal.',
+    sobre: 'Consultora de software que construye productos para cadenas de retail en Perú y Chile.',
+    beneficios: ['100% remoto', 'Mentoría semanal con un senior', 'Bono por proyecto'],
+    req: [
     { k: 'Python', t: 'O', n: 'Intermedio', f: 'Construir servicios en Python (FastAPI) para clientes de retail.' },
     { k: 'SQL', t: 'O', n: 'Intermedio', f: 'Modelar tablas y optimizar consultas en MySQL.' },
     { k: 'Git', t: 'O', n: 'Básico', f: 'Flujo de trabajo con ramas y pull requests en GitHub.' },
     { k: 'APIs REST', t: 'O', n: 'Intermedio', f: 'Exponer y versionar APIs REST para la app de pedidos.' },
     { k: 'Docker', t: 'D', n: 'Básico', f: 'Deseable: desplegar con Docker Compose.' },
   ] },
-  { id: 'b5', rol: 'desarrollador-backend-jr', empresa: 'Grupo Retail Sur', puesto: 'Desarrollador Backend junior', ciudad: 'Lima', modalidad: 'Híbrido', sueldo: 'S/ 3,500 – 4,200', portal: 'Bumeran', dias: 1, req: [
+  { id: 'b5', rol: 'desarrollador-backend-jr', empresa: 'Grupo Retail Sur', logo: 'text-primary', puesto: 'Desarrollador Backend junior', ciudad: 'Lima', modalidad: 'Híbrido', sueldo: 'S/ 3,500 – 4,200', portal: 'Bumeran', dias: 1,
+    intro: 'Desarrollador backend junior para los servicios de inventario y e-commerce del grupo. Despliegas en el clúster de la empresa desde el primer mes.',
+    sobre: 'Grupo de tiendas por departamento y e-commerce con presencia en 9 regiones.',
+    beneficios: ['Descuentos en tiendas del grupo', 'Seguro EPS', 'Línea de carrera a semi-senior en 18 meses'],
+    req: [
     { k: 'Java', t: 'O', n: 'Intermedio', f: 'Desarrollar servicios de inventario en Java con Spring.' },
     { k: 'SQL', t: 'O', n: 'Intermedio', f: 'Consultas sobre SQL Server para el stock por tienda.' },
     { k: 'APIs REST', t: 'O', n: 'Intermedio', f: 'Integrar la plataforma de e-commerce vía APIs REST.' },
     { k: 'Docker', t: 'O', n: 'Básico', f: 'Contenerizar las APIs para desplegarlas en el clúster de la empresa.' },
     { k: 'Cloud (AWS/Azure)', t: 'D', n: 'Básico', f: 'Deseable: experiencia con servicios de Azure.' },
   ] },
-  { id: 'b6', rol: 'desarrollador-backend-jr', empresa: 'Inti Cloud', puesto: 'Desarrollador Node.js junior', ciudad: 'Lima', modalidad: 'Remoto', sueldo: 'S/ 3,800 – 4,500', portal: 'LinkedIn', dias: 4, req: [
+  { id: 'b6', rol: 'desarrollador-backend-jr', empresa: 'Inti Cloud', logo: 'dato-2', puesto: 'Desarrollador Node.js junior', ciudad: 'Lima', modalidad: 'Remoto', sueldo: 'S/ 3,800 – 4,500', portal: 'LinkedIn', dias: 4,
+    intro: 'Desarrollador Node.js junior para las integraciones con pasarelas de pago. Equipo distribuido en cuatro países.',
+    sobre: 'Startup de infraestructura que ofrece pagos y facturación como servicio.',
+    beneficios: ['Remoto con equipo en 4 países', 'Stock options', 'Laptop a elección'],
+    req: [
     { k: 'Node.js', t: 'O', n: 'Intermedio', f: 'Desarrollar APIs en Node.js con Express y TypeScript.' },
     { k: 'SQL', t: 'O', n: 'Básico', f: 'Consultas en PostgreSQL.' },
     { k: 'Git', t: 'O', n: 'Básico', f: 'Revisiones de código en GitHub.' },
@@ -195,13 +221,21 @@ export const OFERTAS = [
     { k: 'Docker', t: 'D', n: 'Básico', f: 'Deseable: Docker para levantar los servicios en tu máquina.' },
     { k: 'Cloud (AWS/Azure)', t: 'D', n: 'Básico', f: 'Deseable: haber desplegado algo en AWS (Lambda, S3).' },
   ] },
-  { id: 'b7', rol: 'desarrollador-backend-jr', empresa: 'Seguros Costa', puesto: 'Desarrollador junior de integraciones', ciudad: 'Lima', modalidad: 'Híbrido', sueldo: 'S/ 3,000 – 3,600', portal: 'Bumeran', dias: 6, req: [
+  { id: 'b7', rol: 'desarrollador-backend-jr', empresa: 'Seguros Costa', logo: 'alerta-fg', puesto: 'Desarrollador junior de integraciones', ciudad: 'Lima', modalidad: 'Híbrido', sueldo: 'S/ 3,000 – 3,600', portal: 'Bumeran', dias: 6,
+    intro: 'Desarrollador junior para mantener los procesos de pólizas y conectar el sistema con las clínicas afiliadas.',
+    sobre: 'Aseguradora con 30 años en el mercado peruano.',
+    beneficios: ['Planilla y gratificaciones', 'Seguro de salud familiar', 'Horario flexible'],
+    req: [
     { k: 'Java', t: 'O', n: 'Básico', f: 'Mantener los procesos batch de pólizas escritos en Java 8.' },
     { k: 'SQL', t: 'O', n: 'Intermedio', f: 'Consultas y vistas en Oracle para el área de siniestros.' },
     { k: 'APIs REST', t: 'O', n: 'Básico', f: 'Consumir las APIs REST de las clínicas afiliadas.' },
     { k: 'Cloud (AWS/Azure)', t: 'D', n: 'Básico', f: 'Deseable: desplegar servicios en AWS (EC2, RDS) con apoyo del equipo de infraestructura.' },
   ] },
-  { id: 'b8', rol: 'desarrollador-backend-jr', empresa: 'Yanapay', puesto: 'Backend junior · billetera digital', ciudad: 'Remoto', modalidad: 'Remoto', sueldo: 'S/ 4,000 – 4,800', portal: 'LinkedIn', dias: 8, req: [
+  { id: 'b8', rol: 'desarrollador-backend-jr', empresa: 'Yanapay', logo: 'accent-hover', puesto: 'Backend junior · billetera digital', ciudad: 'Remoto', modalidad: 'Remoto', sueldo: 'S/ 4,000 – 4,800', portal: 'LinkedIn', dias: 8,
+    intro: 'Backend junior para los servicios de la billetera que usan los comercios afiliados. Operas en AWS lo que escribes.',
+    sobre: 'Billetera digital con 2 millones de usuarios en Perú.',
+    beneficios: ['Remoto', 'Bono semestral', 'Presupuesto para certificaciones AWS'],
+    req: [
     { k: 'Node.js', t: 'O', n: 'Intermedio', f: 'Mantener los servicios de la billetera en Node.js con NestJS.' },
     { k: 'APIs REST', t: 'O', n: 'Intermedio', f: 'Versionar las APIs REST que consumen los comercios afiliados.' },
     { k: 'Docker', t: 'O', n: 'Intermedio', f: 'Cada servicio viaja en su propia imagen Docker.' },
