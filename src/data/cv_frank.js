@@ -132,6 +132,35 @@ export const CV_FRANK_RAW = {
   ],
 };
 
+// Lo que el "lector de PDF" detecta en el CV de Frank, con la frase exacta
+// donde lo vio y su posición vertical en la hoja (0 = arriba, 1 = abajo).
+// En producción las tres cosas las da el parser; aquí van fijas porque el
+// no-objetivo del plan es parsear PDF de verdad.
+export const SKILLS_DETECTADAS = [
+  { k: 'Spring Boot', y: 0.17, fuente: 'Perfil: «…desarrollo de aplicaciones web utilizando Spring Boot, Angular y bases de datos relacionales».' },
+  { k: 'APIs REST', y: 0.38, fuente: 'Proyecto de cadena de suministros: «Implementé una API REST con Spring Boot, aplicando arquitectura por capas».' },
+  { k: 'TypeScript', y: 0.40, fuente: 'Proyecto de cadena de suministros: «…interfaz modular y reactiva con Angular (TypeScript)».' },
+  { k: 'SQL', y: 0.44, fuente: 'Proyecto de cadena de suministros: «Modelé e implementé el esquema relacional en MySQL».' },
+  { k: 'HTML y CSS', y: 0.51, fuente: 'Proyecto domótico: «Desplegué una interfaz usando HTML, CSS y JavaScript».' },
+  { k: 'JavaScript', y: 0.55, fuente: 'Proyecto domótico: «Desplegué una interfaz usando HTML, CSS y JavaScript».' },
+  { k: 'Python', y: 0.59, fuente: 'Proyecto domótico: «Implementé el Backend con Python y el API Cloud Speech-to-text de Google».' },
+  { k: 'Java', y: 0.73, fuente: 'Habilidades técnicas · Lenguajes: «Java, TypeScript/JavaScript, Python, SQL».' },
+  { k: 'Git', y: 0.80, fuente: 'Habilidades técnicas · Herramientas: «PostgreSQL, MySQL, Git, Docker (conceptos)».' },
+  { k: 'Inglés intermedio', y: 0.92, fuente: 'Idiomas: «Inglés (Intermedio B1 – en formación activa)».' },
+];
+
+// Docker va aparte: el CV dice "Docker (conceptos)", que no es haberlo usado.
+// Solo cuenta si el estudiante confirma que lo usó en un proyecto.
+export const DOCKER_DUDA = {
+  k: 'Docker',
+  y: 0.82,
+  pregunta: 'Tu CV dice «Docker (conceptos)». ¿Lo usaste en algún proyecto?',
+  nota: 'Solo cuento lo que puedas defender en una entrevista.',
+};
+
+// Lo que se ofrece marcar a mano: no está en el CV, pero el estudiante puede saberlo.
+export const SKILLS_SUGERIDAS = ['Node.js', 'Cloud (AWS/Azure)', 'React', 'Pruebas de API'];
+
 // Las 7 mejoras para cada rol, respetando la regla de honestidad.
 export const MEJORAS_POR_ROL = {
   'desarrollador-backend-jr': [

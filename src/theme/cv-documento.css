@@ -84,6 +84,34 @@
   color: #4b5563;
 }
 
+/* Miniatura de papel para el escáner de Diagnóstico (theme-independent igual que .cv-hoja) */
+.cv-miniatura {
+  position: relative;
+  height: 440px;
+  background: #ffffff;
+  color: #111827;
+  border: 1px solid var(--linea);
+  border-radius: 16px;
+  box-shadow: var(--sombra-panel);
+  padding: 22px 20px;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-size: 6.6px;
+  line-height: 1.5;
+}
+.cv-miniatura__sub {
+  color: #4b5563;
+}
+.cv-miniatura__sec {
+  font-weight: 800;
+  color: #1f2937;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid #d1d5db;
+  padding-bottom: 1.5px;
+  margin: 7px 0 3px;
+  text-transform: uppercase;
+}
+
 .cv-seccion {
   margin-bottom: 20px;
 }

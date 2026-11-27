@@ -1,96 +1,145 @@
-// Diagnóstico rápido · 3 pasos, sin escribir nada.
-//
-// Es la puerta de entrada del producto: da valor antes de pedir que el
-// estudiante escriba algo. Al terminar, guarda el diagnóstico y lleva al
-// reporte de brecha.
+// Diagnóstico rápido con escáner en vivo (fases: subir | escaneando | revisar).
+// La fase final (resultado) vive en `/diagnostico/resultado` (DiagnosticoResultado.jsx)
+// para conservar el acceso de solo lectura sin gastar el cupo mensual (§7.8).
 
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { CICLOS, useApp } from '../store.js';
+import { useApp } from '../store.js';
 import {
-  CIUDADES_DEFECTO, CIUDADES_DIAG, ROLES_MOTOR, SKILLS_CV, SKILLS_OFRECIDAS,
-  CV_DEMO, nombreRol,
+  CIUDADES_DEFECTO, CIUDADES_DIAG, ROLES_MOTOR, nombreRol,
 } from '../data/mercado.js';
+import {
+  CV_FRANK_RAW, DOCKER_DUDA, SKILLS_DETECTADAS, SKILLS_SUGERIDAS,
+} from '../data/cv_frank.js';
 import { calc, camino, totalDe } from '../lib/mercado.js';
+import StepperDiagnostico from '../components/StepperDiagnostico.jsx';
 import Lumi from '../mascota/Lumi.jsx';
+import '../theme/cv-documento.css';
 
 const MAX_MB = 5;
-const MIN_SKILLS = 5;
 
-function Stepper({ paso }) {
-  const pasos = [['1', 'Tu perfil'], ['2', 'Tu meta'], ['3', 'Tu diagnóstico']];
+// Pendientes de producción (fuera de alcance del prototipo):
+// 1. PDF escaneado sin texto seleccionable (OCR / aviso de PDF imagen).
+// 2. Detección escasa (0–2 skills encontradas → flujo guiado de respaldo).
+// 3. Error de red o timeout del parser con acción de reintento.
+
+function MiniaturaCV({ progreso, menosMovimiento }) {
+  const marcasVisibles = SKILLS_DETECTADAS.filter((s) => s.y <= progreso);
+  const mostrarDocker = DOCKER_DUDA.y <= progreso;
+
   return (
-    <div className="diag-pasos">
-      {pasos.map(([n, t], i) => {
-        const idx = i + 1;
-        const hecho = paso > idx;
-        const activo = paso === idx;
-        return (
+    <div className="cv-miniatura" aria-hidden="true">
+      <div style={{ textAlign: 'center', marginBottom: 6 }}>
+        <div style={{ fontWeight: 800, fontSize: 8.5 }}>{CV_FRANK_RAW.nombre}</div>
+        <div className="cv-miniatura__sub">{CV_FRANK_RAW.contacto}</div>
+      </div>
+
+      <div className="cv-miniatura__sec">EDUCACIÓN</div>
+      <div>
+        <strong>{CV_FRANK_RAW.educacion.institucion}</strong> ·{' '}
+        <span className="cv-miniatura__sub">{CV_FRANK_RAW.educacion.periodo}</span>
+      </div>
+      <div>{CV_FRANK_RAW.educacion.carrera}</div>
+
+      <div className="cv-miniatura__sec">PERFIL</div>
+      <div>{CV_FRANK_RAW.perfil}</div>
+
+      <div className="cv-miniatura__sec">EXPERIENCIA TÉCNICA Y PROYECTOS</div>
+      {CV_FRANK_RAW.proyectos.map((p) => (
+        <div key={p.id} style={{ marginBottom: 4 }}>
+          <strong>{p.titulo}</strong>{' '}
+          <span className="cv-miniatura__sub">({p.fecha})</span>
+          {p.bullets.map((b) => (
+            <div key={b.id} style={{ paddingLeft: 6 }}>• {b.texto}</div>
+          ))}
+        </div>
+      ))}
+
+      <div className="cv-miniatura__sec">HABILIDADES TÉCNICAS</div>
+      {CV_FRANK_RAW.habilidades.map((h) => (
+        <div key={h.cat}>
+          <strong>{h.cat}:</strong> {h.items.join(', ')}
+        </div>
+      ))}
+
+      <div className="cv-miniatura__sec">LOGROS Y ACTIVIDADES</div>
+      {CV_FRANK_RAW.logros.map((l, idx) => (
+        <div key={idx}>• {l.tipo}: {l.texto}</div>
+      ))}
+
+      {!menosMovimiento && (
+        <>
+          {/* Velo de lo ya escaneado */}
           <div
-            key={n}
-            className={`diag-paso${activo ? ' diag-paso--activo' : ''}`}
-            aria-current={activo ? 'step' : undefined}
-          >
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              height: `${progreso * 100}%`,
+              background: 'linear-gradient(180deg, transparent, var(--velo-escaner))',
+              pointerEvents: 'none',
+            }}
+          />
+          {/* Línea de escaneo */}
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              width: '100%',
+              height: 2,
+              top: `${progreso * 100}%`,
+              background: 'var(--accent)',
+              boxShadow: '0 0 14px 2px var(--halo-escaner)',
+              pointerEvents: 'none',
+            }}
+          />
+          {/* Marcas de skills detectadas */}
+          {marcasVisibles.map((m) => (
             <span
-              aria-hidden="true"
+              key={m.k}
+              className="animate-pop"
               style={{
-                width: 28, height: 28, borderRadius: '50%',
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 13, fontWeight: 700, flex: 'none',
-                background: hecho ? 'var(--resalte)' : activo ? 'var(--accent)' : 'var(--bg-surface)',
-                color: hecho ? 'var(--resalte-fg)' : activo ? 'var(--accent-fg)' : 'var(--text-secondary)',
-                border: hecho || activo ? '0' : '1px solid var(--linea)',
-                transition: 'all var(--duration) var(--ease-out)',
+                position: 'absolute',
+                right: 12,
+                top: `${m.y * 100}%`,
+                transform: 'translateY(-50%)',
+                fontSize: 11,
+                fontWeight: 700,
+                padding: '3px 10px',
+                borderRadius: 'var(--radio-full)',
+                background: 'var(--resalte)',
+                color: 'var(--resalte-fg)',
+                boxShadow: 'var(--sombra-sm)',
+                whiteSpace: 'nowrap',
               }}
             >
-              {hecho ? '✓' : n}
+              {m.k}
             </span>
-            <span className="diag-paso__txt">{t}</span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-// La tarjeta NO puede ser un <button>: dentro van un <select>, un
-// <input type="file"> y los chips, y un control dentro de otro es HTML
-// inválido además de dejar la tarjeta sin nombre accesible. El botón es solo
-// la cabecera; el cuerpo vive fuera de él.
-function RadioCard({ activa, onClick, titulo, descripcion, children }) {
-  return (
-    <div
-      className="pila diag-opcion"
-      style={{
-        gap: 14,
-        borderRadius: 'var(--radio-xl)',
-        background: activa ? 'var(--bg-surface)' : 'var(--bg-elevated)',
-        border: activa ? '2px solid var(--accent)' : '1px solid var(--linea)',
-        boxShadow: activa ? '0 4px 16px rgba(75, 59, 255, 0.06)' : 'none',
-        transition: 'all var(--duration) var(--ease-out)',
-      }}
-    >
-      <button
-        type="button"
-        role="radio"
-        aria-checked={activa}
-        onClick={onClick}
-        className="fila"
-        style={{
-          gap: 12, alignItems: 'center', cursor: 'pointer', textAlign: 'left',
-          background: 'none', border: 0, padding: 0, font: 'inherit',
-          color: 'var(--text-primary)', width: '100%',
-        }}
-      >
-        <span className="radio" data-on={activa} aria-hidden="true" />
-        <span className="pila" style={{ gap: 2 }}>
-          <strong style={{ fontSize: 15.5, letterSpacing: '-0.01em' }}>{titulo}</strong>
-          {descripcion && (
-            <span style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 400 }}>{descripcion}</span>
+          ))}
+          {mostrarDocker && (
+            <span
+              className="animate-pop"
+              style={{
+                position: 'absolute',
+                right: 12,
+                top: `${DOCKER_DUDA.y * 100}%`,
+                transform: 'translateY(-50%)',
+                fontSize: 11,
+                fontWeight: 700,
+                padding: '3px 10px',
+                borderRadius: 'var(--radio-full)',
+                background: 'var(--alerta-bg)',
+                color: 'var(--alerta-fg)',
+                boxShadow: 'var(--sombra-sm)',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              Docker ?
+            </span>
           )}
-        </span>
-      </button>
-      {activa && children}
+        </>
+      )}
     </div>
   );
 }
@@ -101,39 +150,26 @@ export default function Diagnostico() {
   const usuario = useApp((s) => s.usuario);
   const perfilGuardado = useApp((s) => s.perfil);
   const diagnostico = useApp((s) => s.diagnostico);
+  const diag = useApp((s) => s.diag);
+  const setDiag = useApp((s) => s.setDiag);
   const guardarPerfilMotor = useApp((s) => s.guardarPerfilMotor);
   const guardarDiagnostico = useApp((s) => s.guardarDiagnostico);
+  const marcarPaso = useApp((s) => s.marcarPaso);
   const puedeDiagnosticar = useApp((s) => s.puedeDiagnosticar);
   const abrirPaywall = useApp((s) => s.abrirPaywall);
 
   const rehacer = params.get('rehacer') === '1';
+  const rol = perfilGuardado?.rolObjetivo ?? ROLES_MOTOR[0];
 
-  const [paso, setPaso] = useState(1);
-  const [modo, setModo] = useState(perfilGuardado?.modoEntrada ?? 'cv');
-  const [cvSubido, setCvSubido] = useState(Boolean(perfilGuardado?.cvParseado));
-  const [archivoNombre, setArchivoNombre] = useState(perfilGuardado?.cvParseado ?? '');
-  const [errorCv, setErrorCv] = useState('');
-  const [skills, setSkills] = useState(perfilGuardado?.skills ?? []);
-  const [ciclo, setCiclo] = useState(perfilGuardado?.ciclo ?? usuario?.ciclo ?? 3);
-  const [rol, setRol] = useState(perfilGuardado?.rolObjetivo ?? ROLES_MOTOR[0]);
-  const [ciudades, setCiudades] = useState(perfilGuardado?.ciudades ?? CIUDADES_DEFECTO);
-  const [cargaPaso, setCargaPaso] = useState(0);
-  const temporizadores = useRef([]);
+  const [arrastrando, setArrastrando] = useState(false);
   const archivoRef = useRef(null);
+  const tRef = useRef(null);
+  const t2Ref = useRef(null);
 
-  const esFrank = Boolean(usuario?.nombre?.includes('Frank') || archivoNombre?.toLowerCase().includes('frank'));
-  const metaCv = esFrank
-    ? {
-        archivo: archivoNombre || 'CV - Frank Li.pdf',
-        paginas: 1,
-        carrera: 'Ingeniería de Sistemas de Información',
-        universidad: 'Universidad San Ignacio de Loyola (USIL)',
-        skills: ['Java', 'SQL', 'APIs REST', 'Git', 'Python', 'Docker', 'HTML y CSS', 'JavaScript', 'TypeScript', 'Inglés intermedio'],
-      }
-    : CV_DEMO;
+  const menosMovimiento = typeof window !== 'undefined'
+    && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-  // Entrar con un diagnóstico hecho lleva al reporte, no lo repite (§7.8). El
-  // límite de 1/mes no castiga a quien solo quiere volver a mirarlo.
+  // Entrar con un diagnóstico hecho lleva al reporte, no lo repite (§7.8).
   useEffect(() => {
     if (diagnostico && !rehacer) ir('/diagnostico/resultado', { replace: true });
   }, [diagnostico, rehacer, ir]);
@@ -146,342 +182,781 @@ export default function Diagnostico() {
     }
   }, [rehacer, puedeDiagnosticar, abrirPaywall, ir]);
 
-  useEffect(() => () => temporizadores.current.forEach(clearTimeout), []);
+  // Al montar: un refresh a mitad de 'escaneando' vuelve a 'subir', nunca a una barra congelada.
+  // Si entra con ?rehacer=1 estando en 'resultado', también arranca limpio en 'subir'.
+  useEffect(() => {
+    const { diag: actual, setDiag: actualizar } = useApp.getState();
+    if (actual.fase === 'escaneando' || (rehacer && actual.fase === 'resultado')) {
+      actualizar({ fase: 'subir', progreso: 0, error: '', fuenteAbierta: null });
+    }
+  }, [rehacer]);
 
-  const alternar = (lista, x) => (lista.includes(x) ? lista.filter((y) => y !== x) : [...lista, x]);
+  // Limpiar temporizadores al desmontar para no escribir al store en segundo plano.
+  useEffect(() => () => {
+    clearInterval(tRef.current);
+    clearTimeout(t2Ref.current);
+  }, []);
 
-  const subirCv = (e) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    if (f.size > MAX_MB * 1024 * 1024) {
-      setErrorCv(`El archivo pesa más de ${MAX_MB} MB. Sube uno más liviano.`);
-      return;
-    }
-    if (f.type && f.type !== 'application/pdf') {
-      setErrorCv('Por ahora solo leemos PDF.');
-      return;
-    }
-    const nombre = f.name;
-    setArchivoNombre(nombre);
-    setErrorCv('');
-    setCvSubido(true);
-    const esArchivoFrank = nombre.toLowerCase().includes('frank') || Boolean(usuario?.nombre?.includes('Frank'));
-    if (esArchivoFrank) {
-      setSkills(['Java', 'SQL', 'APIs REST', 'Git', 'Python', 'Docker', 'HTML y CSS', 'JavaScript', 'TypeScript', 'Inglés intermedio']);
-    } else {
-      setSkills(SKILLS_CV);
-    }
+  const limpiarTimers = () => {
+    clearInterval(tRef.current);
+    clearTimeout(t2Ref.current);
   };
 
-  const paso1Valido = modo === 'cv' ? cvSubido : skills.length >= MIN_SKILLS;
-  const paso2Valido = Boolean(rol) && ciudades.length > 0;
+  // OJO: no hay parseo real de PDF (no-objetivo del plan). Esto es un
+  // temporizador de 5 s sobre SKILLS_DETECTADAS, que son fijas. Cuando exista
+  // parser, `progreso` debe reflejar su avance real: una barra que miente es
+  // peor que no tener barra. El mínimo visible de ~5 s se mantiene.
+  const iniciarEscaneo = (nombreArchivo) => {
+    limpiarTimers();
+    setDiag({
+      archivo: nombreArchivo,
+      fase: 'escaneando',
+      progreso: 0,
+      error: '',
+      fuenteAbierta: null,
+    });
 
-  const lanzar = () => {
-    const perfil = {
-      modoEntrada: modo,
-      cvParseado: modo === 'cv' ? (archivoNombre || metaCv.archivo) : null,
-      skills,
-      carrera: usuario?.carrera ?? metaCv.carrera,
-      universidad: usuario?.universidad ?? metaCv.universidad,
-      ciclo,
+    if (menosMovimiento) {
+      t2Ref.current = setTimeout(() => {
+        setDiag({
+          fase: 'revisar',
+          progreso: 1,
+          detectadas: SKILLS_DETECTADAS,
+          removidas: [],
+          dockerResp: null,
+          fuenteAbierta: null,
+        });
+      }, 600);
+      return;
+    }
+
+    const t0 = Date.now();
+    tRef.current = setInterval(() => {
+      const p = Math.min(1, (Date.now() - t0) / 5000);
+      setDiag({ progreso: p });
+      if (p >= 1) {
+        clearInterval(tRef.current);
+        t2Ref.current = setTimeout(() => {
+          setDiag({
+            fase: 'revisar',
+            detectadas: SKILLS_DETECTADAS,
+            removidas: [],
+            dockerResp: null,
+            fuenteAbierta: null,
+          });
+        }, 450);
+      }
+    }, 50);
+  };
+
+  const validar = (f) => {
+    if (!f) return;
+    if ((f.type && f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name))
+      || (!f.type && !/\.pdf$/i.test(f.name))) {
+      setDiag({ error: 'Por ahora solo leo PDF. Exporta tu CV como PDF y vuelve a subirlo.' });
+      return;
+    }
+    if (f.size > MAX_MB * 1024 * 1024) {
+      setDiag({
+        error: `Tu archivo pesa ${(f.size / 1048576).toFixed(1)} MB. Sube uno de hasta ${MAX_MB} MB.`,
+      });
+      return;
+    }
+    iniciarEscaneo(f.name);
+  };
+
+  const cancelarEscaneo = () => {
+    limpiarTimers();
+    setDiag({ fase: 'subir', progreso: 0, error: '', fuenteAbierta: null });
+  };
+
+  const fase = diag.fase === 'resultado' ? 'subir' : diag.fase;
+  const stepIdx = fase === 'subir' || fase === 'escaneando' ? 1 : 2;
+  const nombrePila = usuario?.nombre?.trim().split(/\s+/)[0] || 'hola';
+
+  const TITULO = {
+    subir: `${nombrePila}, veamos con cuántas ofertas calzas hoy`,
+    escaneando: `${nombrePila}, veamos con cuántas ofertas calzas hoy`,
+    revisar: 'Esto es lo que encontré en tu CV',
+  };
+
+  const ciudadesSeleccionadas = Array.isArray(diag.ciudades) ? diag.ciudades : CIUDADES_DEFECTO;
+  const ciudadesParaMercado = ciudadesSeleccionadas.length ? ciudadesSeleccionadas : CIUDADES_DEFECTO;
+  const totalMercado = totalDe(rol, ciudadesParaMercado);
+  const ciudadTexto = ciudadesParaMercado.join(' y ');
+
+  const detectadasVisibles = SKILLS_DETECTADAS.filter((s) => s.y <= diag.progreso);
+  const detectadasRevisar = diag.detectadas?.length ? diag.detectadas : SKILLS_DETECTADAS;
+  const fuenteSeleccionada = detectadasRevisar.find((d) => d.k === diag.fuenteAbierta) || null;
+
+  const alternarRemovida = (k) => {
+    const ya = diag.removidas.includes(k);
+    setDiag({
+      removidas: ya ? diag.removidas.filter((x) => x !== k) : [...diag.removidas, k],
+    });
+  };
+
+  const alternarExtra = (k) => {
+    const ya = diag.extra.includes(k);
+    setDiag({
+      extra: ya ? diag.extra.filter((x) => x !== k) : [...diag.extra, k],
+    });
+  };
+
+  const alternarCiudad = (c) => {
+    const ya = ciudadesSeleccionadas.includes(c);
+    setDiag({
+      ciudades: ya
+        ? ciudadesSeleccionadas.filter((x) => x !== c)
+        : [...ciudadesSeleccionadas, c],
+    });
+  };
+
+  const confirmarDiagnostico = () => {
+    if (!ciudadesSeleccionadas.length) return;
+    const finales = Array.from(
+      new Set([
+        ...detectadasRevisar.map((d) => d.k).filter((k) => !diag.removidas.includes(k)),
+        ...(diag.dockerResp === 'si' ? ['Docker'] : []),
+        ...diag.extra,
+      ]),
+    );
+
+    guardarPerfilMotor({
+      modoEntrada: 'cv',
+      cvParseado: diag.archivo || 'CV - Frank Li.pdf',
+      skills: finales,
+      carrera: usuario?.carrera ?? 'Ingeniería de Sistemas de Información',
+      universidad: usuario?.universidad ?? 'Universidad San Ignacio de Loyola (USIL)',
+      ciclo: perfilGuardado?.ciclo ?? usuario?.ciclo ?? 3,
       rolObjetivo: rol,
-      ciudades,
+      ciudades: ciudadesSeleccionadas,
       tiempoSemanal: perfilGuardado?.tiempoSemanal ?? 6,
       presupuesto: perfilGuardado?.presupuesto ?? 0,
-    };
-    guardarPerfilMotor(perfil);
-    setPaso(3);
-    setCargaPaso(0);
-    temporizadores.current = [
-      setTimeout(() => setCargaPaso(1), 450),
-      setTimeout(() => setCargaPaso(2), 1000),
-      setTimeout(() => {
-        const c = calc(rol, skills, ciudades);
-        guardarDiagnostico({
-          fecha: Date.now(),
-          rol,
-          ciudades,
-          pctHoy: c.pct,
-          nHoy: c.N,
-          total: c.T,
-          sueldo: c.sueldo,
-          camino: camino(rol, skills, ciudades).map((p) => ({ skill: p.skill, gana: p.gana, pct: p.pct, par: p.par })),
-        });
-        ir('/diagnostico/resultado', { replace: true });
-      }, 1600),
-    ];
+    });
+
+    const c = calc(rol, finales, ciudadesSeleccionadas);
+    guardarDiagnostico({
+      fecha: Date.now(),
+      rol,
+      ciudades: ciudadesSeleccionadas,
+      pctHoy: c.pct,
+      nHoy: c.N,
+      total: c.T,
+      sueldo: c.sueldo,
+      camino: camino(rol, finales, ciudadesSeleccionadas).map((p) => ({
+        skill: p.skill,
+        gana: p.gana,
+        pct: p.pct,
+        par: p.par,
+      })),
+    });
+
+    marcarPaso('cv');
+    setDiag({ fase: 'resultado' });
+    ir('/diagnostico/resultado', { replace: true });
   };
 
-  const nombrePila = usuario?.nombre?.split(' ')[0] ?? 'ahí';
+  const etapasEscaner = [
+    { hasta: 0.20, t: 'Leyendo tu CV · 2 páginas' },
+    { hasta: 0.78, t: `Detectando skills · ${detectadasVisibles.length} encontradas` },
+    {
+      hasta: 0.90,
+      t: 'Comparando con 35 roles del mercado',
+      hecho: `Tu perfil se parece más a ${nombreRol(rol)}`,
+    },
+    {
+      hasta: 1.00,
+      t: 'Cruzando con el mercado',
+      hecho: `Cruzando con ${totalMercado.toLocaleString('es-PE')} ofertas activas en ${ciudadTexto}`,
+    },
+  ];
 
   return (
     <div className="panel panel--diagnostico">
+      {/* ── Cabecera ── */}
       <div className="diag-cabecera animate-fade-up">
         <div className="diag-cabecera__lumi">
-          <Lumi pose={paso === 3 ? 'piensa' : 'saluda'} alto={80} />
+          <Lumi pose={fase === 'escaneando' ? 'piensa' : 'saluda'} alto={80} />
         </div>
         <div className="diag-cabecera__texto">
           <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)', letterSpacing: '0.04em' }}>
-            DIAGNÓSTICO RÁPIDO · 3 PASOS, SIN ESCRIBIR
+            MI DIAGNÓSTICO · MENOS DE UN MINUTO
           </span>
-          <h1 className="display display--pag" style={{ margin: 0, lineHeight: 1.18 }}>
-            {nombrePila}, veamos con cuántas ofertas calzas hoy
+          <h1 className="display display--pag" style={{ margin: 0, lineHeight: 1.15 }}>
+            {TITULO[fase]}
           </h1>
         </div>
       </div>
 
-      <Stepper paso={paso} />
+      <StepperDiagnostico paso={stepIdx} />
 
-      {/* ── Paso 1 · Tu perfil ── */}
-      {paso === 1 && (
+      {/* ── Fase 1 · Subir CV ── */}
+      {fase === 'subir' && (
         <div className="pila animate-fade-up" style={{ gap: 16 }}>
-          {/* Dos columnas: CV a la izquierda, carrera y skills a la derecha.
-              En pantallas angostas se apilan solas (auto-fit). */}
           <div
-            className="diag-opciones"
-            role="radiogroup"
-            aria-label="Cómo quieres contarnos lo que sabes"
+            role="button"
+            tabIndex={0}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setArrastrando(true);
+            }}
+            onDragLeave={() => setArrastrando(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setArrastrando(false);
+              validar(e.dataTransfer.files?.[0]);
+            }}
+            onClick={() => archivoRef.current?.click()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                archivoRef.current?.click();
+              }
+            }}
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 12,
+              textAlign: 'center',
+              padding: '52px 24px',
+              borderRadius: 24,
+              cursor: 'pointer',
+              transition: 'all var(--duration) var(--ease-out)',
+              border: arrastrando ? '2px solid var(--accent)' : '2px dashed var(--borde-campo)',
+              background: arrastrando ? 'var(--bg-surface)' : 'var(--bg-elevated)',
+              transform: arrastrando ? 'scale(1.01)' : 'none',
+            }}
           >
-          <RadioCard
-            activa={modo === 'cv'}
-            onClick={() => setModo('cv')}
-            titulo="Subir mi CV en PDF"
-            descripcion="Lo leemos y detectamos tus skills por ti."
-          >
-            {!cvSubido ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => archivoRef.current?.click()}
-                  className="pila"
-                  style={{
-                    gap: 10, alignItems: 'center', textAlign: 'center', padding: '28px 24px',
-                    borderRadius: 20, border: '2px dashed var(--borde-campo)',
-                    background: 'var(--bg-elevated)', cursor: 'pointer',
-                    font: 'inherit', color: 'var(--text-primary)', width: '100%',
-                    transition: 'border-color var(--duration) var(--ease-out), background var(--duration) var(--ease-out), transform var(--duration) var(--ease-out)',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = 'var(--accent)';
-                    e.currentTarget.style.background = 'var(--bg-surface)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = 'var(--borde-campo)';
-                    e.currentTarget.style.background = 'var(--bg-elevated)';
-                  }}
-                >
-                  <div
-                    style={{
-                      width: 48,
-                      height: 48,
-                      borderRadius: '50%',
-                      background: 'var(--bg-surface)',
-                      border: '1px solid var(--linea)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: 'var(--accent)',
-                    }}
-                  >
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                      <polyline points="17 8 12 3 7 8" />
-                      <line x1="12" y1="3" x2="12" y2="15" />
-                    </svg>
-                  </div>
-                  <strong style={{ fontSize: 15 }}>Arrastra tu CV o haz clic para elegirlo</strong>
-                  <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-                    Máx. {MAX_MB} MB · lo leemos para detectar tus skills, no lo compartimos
-                  </span>
-                </button>
-                <input
-                  ref={archivoRef}
-                  type="file"
-                  accept="application/pdf"
-                  onChange={subirCv}
-                  className="visualmente-oculto"
-                  tabIndex={-1}
-                  aria-hidden="true"
-                />
-                {errorCv && <span className="aviso-error">{errorCv}</span>}
-              </>
-            ) : (
-              <div className="pila" style={{ gap: 12 }}>
-                <div className="fila" style={{ gap: 12, justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span className="pila" style={{ gap: 2 }}>
-                    <strong style={{ fontSize: 14 }}>{archivoNombre || metaCv.archivo}</strong>
-                    <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
-                      {metaCv.paginas} {metaCv.paginas === 1 ? 'página' : 'páginas'} · leído hace un momento
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    className="chip"
-                    onClick={() => { setCvSubido(false); setSkills([]); }}
-                  >
-                    Cambiar archivo
-                  </button>
-                </div>
-                <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-                  Esto es lo que detecté. Quita o agrega lo que haga falta:
-                </span>
-                <div className="chips">
-                  {SKILLS_OFRECIDAS.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      aria-pressed={skills.includes(s)}
-                      className={`chip chip--opcion${skills.includes(s) ? ' chip--on' : ''}`}
-                      onClick={() => setSkills(alternar(skills, s))}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </RadioCard>
-
-          <RadioCard
-            activa={modo === 'skills'}
-            onClick={() => setModo('skills')}
-            titulo="Elegir carrera y skills"
-            descripcion="¿Sin CV a la mano? Marca lo que ya sabes usar."
-          >
-            <div className="pila" style={{ gap: 14 }}>
-              <div className="fila" style={{ gap: 12, flexWrap: 'wrap' }}>
-                <span className="pila" style={{ gap: 2 }}>
-                  <span className="eti">CARRERA</span>
-                  <strong style={{ fontSize: 14 }}>{usuario?.carrera ?? metaCv.carrera}</strong>
-                </span>
-                <span className="pila" style={{ gap: 2 }}>
-                  <span className="eti">UNIVERSIDAD</span>
-                  <strong style={{ fontSize: 14 }}>{usuario?.universidad ?? metaCv.universidad}</strong>
-                </span>
-              </div>
-              <label className="campo">
-                Ciclo
-                <select value={ciclo} onChange={(e) => setCiclo(Number(e.target.value))}>
-                  {CICLOS.map((c, i) => <option key={c} value={i}>{c}</option>)}
-                </select>
-              </label>
-              <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-                Marca lo que ya sabes usar. Mínimo {MIN_SKILLS}
-                {skills.length > 0 && ` · llevas ${skills.length}`}:
-              </span>
-              <div className="chips">
-                {SKILLS_OFRECIDAS.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    aria-pressed={skills.includes(s)}
-                    className={`chip chip--opcion${skills.includes(s) ? ' chip--on' : ''}`}
-                    onClick={() => setSkills(alternar(skills, s))}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </RadioCard>
-          </div>
-
-          <button
-            className={`btn btn--acento btn--grande diag-continuar${paso1Valido ? '' : ' btn--apagado'}`}
-            style={{ alignSelf: 'flex-start' }}
-            disabled={!paso1Valido}
-            onClick={() => setPaso(2)}
-          >
-            Continuar →
-          </button>
-        </div>
-      )}
-
-      {/* ── Paso 2 · Tu meta ── */}
-      {paso === 2 && (
-        <div className="pila animate-fade-up" style={{ gap: 20 }}>
-          <div className="pila" style={{ gap: 12 }}>
-            <span className="eti" style={{ fontWeight: 600 }}>¿A QUÉ ROL APUNTAS?</span>
-            <div className="rejilla">
-              {ROLES_MOTOR.map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  className="pila"
-                  aria-pressed={rol === r}
-                  onClick={() => setRol(r)}
-                  style={{
-                    gap: 6, padding: 18, textAlign: 'left', cursor: 'pointer', font: 'inherit',
-                    borderRadius: 'var(--radio-lg)',
-                    background: rol === r ? 'var(--bg-surface)' : 'var(--bg-elevated)',
-                    border: rol === r ? '2px solid var(--accent)' : '1px solid var(--linea)',
-                    color: 'var(--text-primary)',
-                  }}
-                >
-                  <strong style={{ fontSize: 14.5, lineHeight: 1.25 }}>{nombreRol(r)}</strong>
-                  <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
-                    {totalDe(r, ciudades).toLocaleString('es-PE')} ofertas activas
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="pila" style={{ gap: 10 }}>
-            <span className="eti" style={{ fontWeight: 600 }}>¿DÓNDE BUSCAS?</span>
-            <div className="chips">
-              {CIUDADES_DIAG.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  aria-pressed={ciudades.includes(c)}
-                  className={`chip chip--opcion${ciudades.includes(c) ? ' chip--on' : ''}`}
-                  onClick={() => setCiudades(alternar(ciudades, c))}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
-            {ciudades.length === 0 && (
-              <span style={{ fontSize: 13, color: 'var(--alerta-fg)' }}>
-                Elige al menos una: sin ciudades no hay mercado contra el que compararte.
-              </span>
-            )}
-          </div>
-
-          <div className="diag-acciones">
-            <button className="btn btn--linea" onClick={() => setPaso(1)}>← Atrás</button>
-            <button
-              className={`btn btn--acento btn--grande${paso2Valido ? '' : ' btn--apagado'}`}
-              disabled={!paso2Valido}
-              onClick={lanzar}
+            <div
+              style={{
+                width: 60,
+                height: 60,
+                borderRadius: '50%',
+                background: 'var(--bg-surface)',
+                border: '1px solid var(--linea)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--accent)',
+              }}
             >
-              Ver mi diagnóstico →
+              <svg
+                width="26"
+                height="26"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+            </div>
+            <strong style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>
+              {arrastrando ? 'Suéltalo, ya lo leo' : 'Suelta tu CV aquí'}
+            </strong>
+            <span style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+              o haz clic para elegirlo · PDF, hasta {MAX_MB} MB · solo lo uso para tu diagnóstico
+            </span>
+            <input
+              ref={archivoRef}
+              type="file"
+              accept="application/pdf,.pdf"
+              onChange={(e) => {
+                validar(e.target.files?.[0]);
+                e.target.value = '';
+              }}
+              className="visualmente-oculto"
+              tabIndex={-1}
+              aria-hidden="true"
+            />
+          </div>
+
+          {diag.error && (
+            <div
+              role="alert"
+              style={{
+                background: 'var(--alerta-bg)',
+                color: 'var(--alerta-fg)',
+                fontSize: 14,
+                fontWeight: 600,
+                borderRadius: 14,
+                padding: '12px 16px',
+              }}
+            >
+              {diag.error}
+            </div>
+          )}
+
+          <div className="fila" style={{ gap: 8, alignItems: 'center', fontSize: 14 }}>
+            <span style={{ color: 'var(--text-secondary)' }}>¿No tienes tu CV a la mano?</span>
+            <button
+              type="button"
+              onClick={() => iniciarEscaneo('CV - Frank Li.pdf')}
+              style={{
+                background: 'none',
+                border: 0,
+                padding: 0,
+                color: 'var(--accent)',
+                fontSize: 14,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Probar con el CV de ejemplo de Frank
             </button>
           </div>
         </div>
       )}
 
-      {/* ── Paso 3 · Cruzando ── */}
-      {paso === 3 && (
-        <div className="tarjeta diag-carga animate-scale">
-          <Lumi pose="piensa" alto={76} />
-          <strong style={{ fontSize: 16, fontWeight: 700, color: 'var(--accent)' }}>
-            Lumi está cruzando tu perfil con el mercado…
-          </strong>
-          <div className="barra" style={{ width: '100%', maxWidth: 360 }}>
-            <span style={{ width: cargaPaso === 0 ? '30%' : cargaPaso === 1 ? '65%' : '95%' }} />
-          </div>
-          <div className="pila" style={{ gap: 8, fontSize: 13.5 }}>
-            {[
-              'Leyendo tu perfil',
-              `Cruzando con ${totalDe(rol, ciudades).toLocaleString('es-PE')} ofertas activas`,
-              'Calculando tu brecha y lo que desbloqueas',
-            ].map((t, i) => (
-              <span key={t} style={{ color: cargaPaso >= i ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
-                {cargaPaso > i ? '✓' : '●'} {t}
+      {/* ── Fase 2 · Escaneando ── */}
+      {fase === 'escaneando' && (
+        <div
+          className="animate-fade-up"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
+            gap: 28,
+            alignItems: 'start',
+          }}
+        >
+          <MiniaturaCV progreso={diag.progreso} menosMovimiento={menosMovimiento} />
+
+          <div className="pila" style={{ gap: 18 }}>
+            <div className="pila" style={{ gap: 4 }}>
+              <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+                CV · {diag.archivo || 'CV - Frank Li.pdf'}
               </span>
-            ))}
+              <h2
+                style={{
+                  fontFamily: 'var(--font-display)',
+                  fontSize: 22,
+                  fontWeight: 700,
+                  margin: 0,
+                }}
+              >
+                Lumi está leyendo tu CV
+              </h2>
+            </div>
+
+            <div className="pila" style={{ gap: 12 }}>
+              {etapasEscaner.map((etapa, i) => {
+                const hecha = diag.progreso >= etapa.hasta;
+                const activa = !hecha && (i === 0 || diag.progreso >= etapasEscaner[i - 1].hasta);
+                const texto = hecha && etapa.hecho ? etapa.hecho : etapa.t;
+                return (
+                  <div key={etapa.t} className="fila" style={{ gap: 12, alignItems: 'center', flexWrap: 'nowrap' }}>
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        width: 22,
+                        height: 22,
+                        borderRadius: '50%',
+                        flex: 'none',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: 12,
+                        fontWeight: 700,
+                        background: hecha
+                          ? 'var(--resalte)'
+                          : activa
+                            ? 'var(--accent)'
+                            : 'transparent',
+                        color: hecha
+                          ? 'var(--resalte-fg)'
+                          : activa
+                            ? 'var(--accent-fg)'
+                            : 'transparent',
+                        border: hecha || activa ? '0' : '2px solid var(--borde-campo)',
+                      }}
+                    >
+                      {hecha ? '✓' : ''}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: 14,
+                        fontWeight: activa ? 700 : 500,
+                        color: hecha || activa ? 'var(--text-primary)' : 'var(--text-secondary)',
+                      }}
+                    >
+                      {texto}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="pila" style={{ gap: 10 }}>
+              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.06em', color: 'var(--text-secondary)' }}>
+                SKILLS ENCONTRADAS · {detectadasVisibles.length}
+              </span>
+              <div className="fila" style={{ gap: 8 }}>
+                {detectadasVisibles.map((s) => (
+                  <span
+                    key={s.k}
+                    className={menosMovimiento ? undefined : 'animate-pop'}
+                    style={{
+                      padding: '6px 14px',
+                      borderRadius: 'var(--radio-full)',
+                      background: 'var(--accent)',
+                      color: 'var(--accent-fg)',
+                      fontSize: 13,
+                      fontWeight: 600,
+                    }}
+                  >
+                    {s.k}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="barra" style={{ height: 8 }}>
+              <span
+                style={{
+                  width: `${Math.round(diag.progreso * 100)}%`,
+                  transition: menosMovimiento ? 'none' : 'width 60ms linear',
+                }}
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={cancelarEscaneo}
+              style={{
+                alignSelf: 'flex-start',
+                background: 'none',
+                border: 0,
+                padding: 0,
+                fontSize: 13.5,
+                color: 'var(--text-secondary)',
+                textDecoration: 'underline',
+                cursor: 'pointer',
+              }}
+            >
+              Cancelar y elegir otro archivo
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── Fase 3 · Revisar ── */}
+      {fase === 'revisar' && (
+        <div
+          className="animate-fade-up"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))',
+            gap: 28,
+            alignItems: 'start',
+          }}
+        >
+          {/* Tarjeta izquierda: skills detectadas, cita, Docker y sugeridas */}
+          <div
+            className="pila"
+            style={{
+              gap: 18,
+              padding: 24,
+              borderRadius: 24,
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--linea)',
+              boxShadow: 'var(--sombra-panel)',
+            }}
+          >
+            <div className="pila" style={{ gap: 6 }}>
+              <strong style={{ fontSize: 18, fontWeight: 700 }}>
+                Encontré {detectadasRevisar.length} skills en tu CV
+              </strong>
+              <span style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>
+                Toca una para ver dónde la vi. Quita las que no reconozcas.
+              </span>
+              <button
+                type="button"
+                className="chip"
+                style={{ alignSelf: 'flex-start', marginTop: 4 }}
+                onClick={cancelarEscaneo}
+              >
+                Cambiar archivo
+              </button>
+            </div>
+
+            <div className="fila" style={{ gap: 8 }}>
+              {detectadasRevisar.map((d) => {
+                const quitada = diag.removidas.includes(d.k);
+                const seleccionada = diag.fuenteAbierta === d.k;
+                return (
+                  <button
+                    key={d.k}
+                    type="button"
+                    aria-pressed={seleccionada}
+                    onClick={() =>
+                      setDiag({ fuenteAbierta: seleccionada ? null : d.k })
+                    }
+                    style={{
+                      padding: '8px 14px',
+                      borderRadius: 'var(--radio-full)',
+                      fontSize: 13.5,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      background: quitada ? 'var(--bg-surface)' : 'var(--accent)',
+                      color: quitada ? 'var(--text-secondary)' : 'var(--accent-fg)',
+                      textDecoration: quitada ? 'line-through' : 'none',
+                      border: seleccionada
+                        ? '3px solid var(--resalte)'
+                        : quitada
+                          ? '1px dashed var(--borde-campo)'
+                          : '3px solid transparent',
+                      transition: 'all var(--duration) var(--ease-out)',
+                    }}
+                  >
+                    {d.k}
+                  </button>
+                );
+              })}
+            </div>
+
+            {fuenteSeleccionada && (
+              <div
+                className="pila animate-fade"
+                style={{
+                  gap: 8,
+                  background: 'var(--bg-elevated)',
+                  borderRadius: 16,
+                  padding: 16,
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 800,
+                    letterSpacing: '.06em',
+                    color: 'var(--accent)',
+                  }}
+                >
+                  DÓNDE VI {fuenteSeleccionada.k.toUpperCase()}
+                </span>
+                <p style={{ fontSize: 13.5, fontStyle: 'italic', lineHeight: 1.5, margin: 0 }}>
+                  {fuenteSeleccionada.fuente}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => alternarRemovida(fuenteSeleccionada.k)}
+                  style={{
+                    alignSelf: 'flex-start',
+                    background: 'none',
+                    border: 0,
+                    padding: 0,
+                    fontSize: 13,
+                    fontWeight: 700,
+                    color: 'var(--accent)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {diag.removidas.includes(fuenteSeleccionada.k)
+                    ? `Volver a incluir ${fuenteSeleccionada.k}`
+                    : `No lo sé usar: quitar ${fuenteSeleccionada.k}`}
+                </button>
+              </div>
+            )}
+
+            {/* Caja de Docker */}
+            <div
+              className="pila"
+              style={{
+                gap: 8,
+                padding: 16,
+                borderRadius: 16,
+                border: '1px solid var(--linea)',
+                background: 'var(--bg-page)',
+              }}
+            >
+              <strong style={{ fontSize: 14, lineHeight: 1.4 }}>{DOCKER_DUDA.pregunta}</strong>
+              <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                {DOCKER_DUDA.nota}
+              </span>
+              <div className="fila" style={{ gap: 8, marginTop: 4 }}>
+                {[
+                  ['si', 'Sí, lo usé'],
+                  ['no', 'Solo conceptos'],
+                ].map(([val, label]) => {
+                  const on = diag.dockerResp === val;
+                  return (
+                    <button
+                      key={val}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setDiag({ dockerResp: val })}
+                      style={{
+                        padding: '8px 14px',
+                        borderRadius: 'var(--radio-full)',
+                        fontSize: 13,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        border: on ? '1px solid var(--accent)' : '1px solid var(--linea)',
+                        background: on ? 'var(--accent)' : 'var(--bg-surface)',
+                        color: on ? 'var(--accent-fg)' : 'var(--text-primary)',
+                      }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* ¿También sabes…? */}
+            <div className="pila" style={{ gap: 8 }}>
+              <strong style={{ fontSize: 14.5 }}>¿También sabes…?</strong>
+              <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+                No las vi en tu CV. Márcalas solo si las has usado.
+              </span>
+              <div className="fila" style={{ gap: 8, marginTop: 2 }}>
+                {SKILLS_SUGERIDAS.map((s) => {
+                  const on = diag.extra.includes(s);
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => alternarExtra(s)}
+                      style={{
+                        padding: '8px 14px',
+                        borderRadius: 'var(--radio-full)',
+                        fontSize: 13,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        border: on ? '1px solid var(--accent)' : '1px solid var(--borde-campo)',
+                        background: on ? 'var(--accent)' : 'var(--bg-surface)',
+                        color: on ? 'var(--accent-fg)' : 'var(--text-primary)',
+                      }}
+                    >
+                      {on ? `✓ ${s}` : `+ ${s}`}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Tarjeta derecha: rol sugerido, ciudades y CTA */}
+          <div
+            className="pila"
+            style={{
+              gap: 18,
+              padding: 24,
+              borderRadius: 24,
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--linea)',
+              boxShadow: 'var(--sombra-panel)',
+            }}
+          >
+            <div className="pila" style={{ gap: 10 }}>
+              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.06em', color: 'var(--text-secondary)' }}>
+                TU CV APUNTA A
+              </span>
+              <div
+                className="fila"
+                style={{
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 12,
+                  padding: 16,
+                  borderRadius: 16,
+                  border: '2px solid var(--accent)',
+                  background: 'var(--bg-surface)',
+                }}
+              >
+                <div className="pila" style={{ gap: 4, flex: 1, minWidth: 160 }}>
+                  <strong style={{ fontSize: 16 }}>{nombreRol(rol)}</strong>
+                  <span style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                    Spring Boot, APIs REST y SQL pesan más en tus proyectos
+                  </span>
+                </div>
+                <span
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: 'var(--radio-full)',
+                    background: 'var(--resalte)',
+                    color: 'var(--resalte-fg)',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    flex: 'none',
+                  }}
+                >
+                  Sugerido
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => ir('/ruta')}
+                style={{
+                  alignSelf: 'flex-start',
+                  background: 'none',
+                  border: 0,
+                  padding: 0,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: 'var(--accent)',
+                  cursor: 'pointer',
+                }}
+              >
+                ¿Te interesa otro rol? Míralo en tu ruta
+              </button>
+            </div>
+
+            <div className="pila" style={{ gap: 10 }}>
+              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.06em', color: 'var(--text-secondary)' }}>
+                ¿DÓNDE BUSCAS?
+              </span>
+              <div className="fila" style={{ gap: 8 }}>
+                {CIUDADES_DIAG.map((c) => {
+                  const on = ciudadesSeleccionadas.includes(c);
+                  const nCiudad = totalDe(rol, [c]);
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => alternarCiudad(c)}
+                      style={{
+                        padding: '8px 14px',
+                        borderRadius: 'var(--radio-full)',
+                        fontSize: 13,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        border: on ? '1px solid var(--accent)' : '1px solid var(--linea)',
+                        background: on ? 'var(--accent)' : 'var(--bg-elevated)',
+                        color: on ? 'var(--accent-fg)' : 'var(--text-primary)',
+                      }}
+                    >
+                      {c} · {nCiudad.toLocaleString('es-PE')}
+                    </button>
+                  );
+                })}
+              </div>
+              {ciudadesSeleccionadas.length === 0 && (
+                <span role="alert" style={{ fontSize: 13, fontWeight: 600, color: 'var(--alerta-fg)' }}>
+                  Elige al menos una ciudad para compararte con su mercado.
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className={`btn btn--acento btn--grande btn--bloque${ciudadesSeleccionadas.length ? '' : ' btn--apagado'}`}
+              disabled={ciudadesSeleccionadas.length === 0}
+              onClick={confirmarDiagnostico}
+            >
+              {ciudadesSeleccionadas.length > 0
+                ? 'Ver mi diagnóstico →'
+                : 'Elige una ciudad para continuar'}
+            </button>
           </div>
         </div>
       )}
