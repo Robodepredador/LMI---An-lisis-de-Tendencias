@@ -120,17 +120,68 @@ export function BloqueoPro({ titulo, detalle, destino, children }) {
 
 // Sin diagnóstico no hay nada que ordenar por brecha. En vez de una pantalla
 // vacía, la invitación a hacerlo: ningún camino termina en nada.
-export function SinDiagnostico({ que }) {
+export function SinDiagnostico({ eti, que }) {
+  const etiqueta = eti || (que ? que.toUpperCase() : 'MI DIAGNÓSTICO');
   return (
-    <div className="panel">
-      <div className="tarjeta" style={{ alignItems: 'center', textAlign: 'center', gap: 16, padding: 40 }}>
+    <div className="panel" style={{ justifyContent: 'center' }}>
+      <div
+        className="pila animate-fade-up"
+        style={{
+          maxWidth: 560,
+          width: '100%',
+          marginInline: 'auto',
+          borderRadius: 28,
+          padding: 40,
+          gap: 16,
+          background: 'var(--bg-surface)',
+          border: '1px solid var(--linea)',
+          boxShadow: 'var(--sombra-panel)',
+          textAlign: 'center',
+          alignItems: 'center',
+        }}
+      >
         <Lumi pose="saluda" alto={96} />
-        <h1 className="display display--card" style={{ margin: 0 }}>Primero, tu diagnóstico</h1>
-        <p className="lead" style={{ margin: 0, maxWidth: 460 }}>
-          {que} se ordena contra tu propia brecha, así que necesito saber qué sabes hoy.
-          Son 3 pasos y no tienes que escribir nada.
+        <span
+          style={{
+            fontSize: 11,
+            fontWeight: 800,
+            letterSpacing: '.06em',
+            color: 'var(--accent)',
+          }}
+        >
+          {etiqueta}
+        </span>
+        <h1
+          style={{
+            fontFamily: 'var(--font-display)',
+            fontSize: 30,
+            fontWeight: 700,
+            lineHeight: 1.15,
+            margin: 0,
+          }}
+        >
+          Primero, deja que lea tu CV
+        </h1>
+        <p
+          style={{
+            fontSize: 15,
+            color: 'var(--text-secondary)',
+            lineHeight: 1.5,
+            margin: 0,
+            maxWidth: 440,
+          }}
+        >
+          Para ordenar ofertas, armar tu ruta y adaptar tu CV necesito saber qué sabes hoy.
+          Toma menos de un minuto.
         </p>
-        <Link to="/diagnostico" className="btn btn--acento btn--grande">Hacer mi diagnóstico →</Link>
+        <div className="fila" style={{ gap: 12, justifyContent: 'center', marginTop: 4 }}>
+          <Link to="/diagnostico" className="btn btn--acento">
+            Subir mi CV
+          </Link>
+          <Link to="/diagnostico?demo=1" className="btn btn--linea">
+            Usar el CV de ejemplo
+          </Link>
+        </div>
       </div>
     </div>
   );

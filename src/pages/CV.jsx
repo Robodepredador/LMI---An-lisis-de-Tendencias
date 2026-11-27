@@ -10,6 +10,8 @@ import { useMotor } from '../lib/motor.js';
 import { ofertaPorId } from '../lib/mercado.js';
 import { nombreRol } from '../data/mercado.js';
 import { BloqueoPro, Cabecera, SinDiagnostico } from '../components/mercado.jsx';
+import Toast from '../components/Toast.jsx';
+import { useToast } from '../lib/useToast.js';
 import { CV_FRANK_RAW, KW_BASE, MEJORAS_POR_ROL } from '../data/cv_frank.js';
 import '../theme/cv-documento.css';
 
@@ -57,25 +59,17 @@ export default function CV() {
   const marcarPaso = useApp((s) => s.marcarPaso);
 
   const [copiado, setCopiado] = useState(false);
-  const [toast, setToast] = useState('');
-  const tToast = useRef(null);
+  const { texto: toast, avisar } = useToast();
   const tCopiado = useRef(null);
 
   useEffect(
     () => () => {
-      clearTimeout(tToast.current);
       clearTimeout(tCopiado.current);
     },
     [],
   );
 
-  if (!listo) return <SinDiagnostico que="El adaptador de CV" />;
-
-  const avisar = (t) => {
-    clearTimeout(tToast.current);
-    setToast(t);
-    tToast.current = setTimeout(() => setToast(''), 2600);
-  };
+  if (!listo) return <SinDiagnostico eti="ADAPTAR MI CV" />;
 
   const rol = rolDiagnostico || 'desarrollador-backend-jr';
   const ofertaId = params.get('oferta');
@@ -828,28 +822,7 @@ export default function CV() {
         </aside>
       </div>
 
-      {toast && (
-        <div
-          role="status"
-          className="animate-fade-up"
-          style={{
-            position: 'fixed',
-            left: '50%',
-            bottom: 28,
-            transform: 'translateX(-50%)',
-            zIndex: 60,
-            background: 'var(--bg-noche)',
-            color: 'var(--blanco-fijo)',
-            padding: '12px 22px',
-            borderRadius: 'var(--radio-full)',
-            fontSize: 13.5,
-            fontWeight: 600,
-            boxShadow: 'var(--sombra-panel)',
-          }}
-        >
-          {toast}
-        </div>
-      )}
+      <Toast texto={toast} />
     </div>
   );
 

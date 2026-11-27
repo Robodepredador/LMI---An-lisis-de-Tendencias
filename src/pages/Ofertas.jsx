@@ -6,6 +6,8 @@ import { useApp } from '../store.js';
 import { nombreRol, urlPortal } from '../data/mercado.js';
 import { calc, estadoRequisito, ordenarOfertas, rutaDe } from '../lib/mercado.js';
 import { BloqueoPro, SinDiagnostico } from '../components/mercado.jsx';
+import Toast from '../components/Toast.jsx';
+import { useToast } from '../lib/useToast.js';
 import { useMotor } from '../lib/motor.js';
 import Lumi from '../mascota/Lumi.jsx';
 
@@ -146,25 +148,17 @@ export default function Ofertas() {
   const marcarPaso = useApp((s) => s.marcarPaso);
 
   const [notaAbierta, setNotaAbierta] = useState(false);
-  const [toast, setToast] = useState('');
-  const tToast = useRef(null);
+  const { texto: toast, avisar } = useToast();
   const cleanupPostular = useRef(null);
 
   useEffect(
     () => () => {
-      clearTimeout(tToast.current);
       cleanupPostular.current?.();
     },
     [],
   );
 
-  if (!listo) return <SinDiagnostico que="La lista de ofertas" />;
-
-  const avisar = (texto) => {
-    clearTimeout(tToast.current);
-    setToast(texto);
-    tToast.current = setTimeout(() => setToast(''), 2600);
-  };
+  if (!listo) return <SinDiagnostico eti="OFERTAS PARA MÍ" />;
 
   const ordenMotor = ofertasUI.orden === 'fecha' ? 'fecha' : 'brecha';
   const todasOrdenadas = ordenarOfertas(rol, skills, ordenMotor);
@@ -239,7 +233,7 @@ export default function Ofertas() {
   const toggleGuardar = (id) => {
     const ya = ofertasUI.guardadas.includes(id);
     alternarGuardada(id);
-    avisar(ya ? 'Quitada de guardadas.' : 'Guardada. La encuentras en «Guardadas».');
+    avisar(ya ? 'Quitada de guardadas' : 'Guardada. La encuentras en «Guardadas».');
   };
 
   // Estado vacío según pestaña / modalidad
@@ -787,28 +781,7 @@ export default function Ofertas() {
         </div>
       )}
 
-      {toast && (
-        <div
-          role="status"
-          className="animate-fade-up"
-          style={{
-            position: 'fixed',
-            left: '50%',
-            bottom: 28,
-            transform: 'translateX(-50%)',
-            zIndex: 60,
-            background: 'var(--bg-noche)',
-            color: 'var(--blanco-fijo)',
-            padding: '12px 22px',
-            borderRadius: 'var(--radio-full)',
-            fontSize: 13.5,
-            fontWeight: 600,
-            boxShadow: 'var(--sombra-panel)',
-          }}
-        >
-          {toast}
-        </div>
-      )}
+      <Toast texto={toast} />
     </div>
   );
 

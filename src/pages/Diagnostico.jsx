@@ -146,7 +146,7 @@ function MiniaturaCV({ progreso, menosMovimiento }) {
 
 export default function Diagnostico() {
   const ir = useNavigate();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const usuario = useApp((s) => s.usuario);
   const perfilGuardado = useApp((s) => s.perfil);
   const diagnostico = useApp((s) => s.diagnostico);
@@ -159,6 +159,7 @@ export default function Diagnostico() {
   const abrirPaywall = useApp((s) => s.abrirPaywall);
 
   const rehacer = params.get('rehacer') === '1';
+  const demoParam = params.get('demo') === '1';
   const fuenteParam = params.get('fuente');
   const rol = perfilGuardado?.rolObjetivo ?? ROLES_MOTOR[0];
 
@@ -215,6 +216,57 @@ export default function Diagnostico() {
     clearInterval(tRef.current);
     clearTimeout(t2Ref.current);
   }, []);
+
+  // ?demo=1 desde la puerta SinDiagnostico: dispara el flujo del CV de ejemplo sin pasos intermedios.
+  const demoLanzado = useRef(false);
+  useEffect(() => {
+    if (!demoParam || demoLanzado.current) return;
+    if (diagnostico && !rehacer) return;
+    demoLanzado.current = true;
+    const next = new URLSearchParams(params);
+    next.delete('demo');
+    setParams(next, { replace: true });
+    const sd = useApp.getState().setDiag;
+    clearInterval(tRef.current);
+    clearTimeout(t2Ref.current);
+    sd({
+      archivo: 'CV - Frank Li.pdf',
+      fase: 'escaneando',
+      progreso: 0,
+      error: '',
+      fuenteAbierta: null,
+    });
+    if (menosMovimiento) {
+      t2Ref.current = setTimeout(() => {
+        useApp.getState().setDiag({
+          fase: 'revisar',
+          progreso: 1,
+          detectadas: SKILLS_DETECTADAS,
+          removidas: [],
+          dockerResp: null,
+          fuenteAbierta: null,
+        });
+      }, 600);
+      return;
+    }
+    const t0 = Date.now();
+    tRef.current = setInterval(() => {
+      const p = Math.min(1, (Date.now() - t0) / 5000);
+      useApp.getState().setDiag({ progreso: p });
+      if (p >= 1) {
+        clearInterval(tRef.current);
+        t2Ref.current = setTimeout(() => {
+          useApp.getState().setDiag({
+            fase: 'revisar',
+            detectadas: SKILLS_DETECTADAS,
+            removidas: [],
+            dockerResp: null,
+            fuenteAbierta: null,
+          });
+        }, 450);
+      }
+    }, 50);
+  }, [demoParam, diagnostico, rehacer, menosMovimiento, params, setParams]);
 
   const limpiarTimers = () => {
     clearInterval(tRef.current);

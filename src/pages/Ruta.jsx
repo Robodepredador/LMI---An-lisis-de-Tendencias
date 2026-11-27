@@ -14,6 +14,8 @@ import {
   calc, candidatos, enlaceDe, ofertasDe, ordenarOfertas, recursosDe, rutaDe, soles, totalDe,
 } from '../lib/mercado.js';
 import { BloqueoPro, SinDiagnostico } from '../components/mercado.jsx';
+import Toast from '../components/Toast.jsx';
+import { useToast } from '../lib/useToast.js';
 import { useMotor } from '../lib/motor.js';
 import { useApp } from '../store.js';
 
@@ -325,6 +327,7 @@ export default function Ruta() {
 
   const drawerRef = useRef(null);
   const openerRef = useRef(null);
+  const { texto: toast, avisar } = useToast();
 
   const abrirPanel = (nuevo, origen = null) => {
     if (!esPro) return;
@@ -358,7 +361,7 @@ export default function Ruta() {
     return () => window.removeEventListener('keydown', onKey);
   }, [panel, esPro]);
 
-  if (!listo) return <SinDiagnostico que="La ruta de aprendizaje" />;
+  if (!listo) return <SinDiagnostico eti="RUTA DE APRENDIZAJE" />;
 
   const horasSemana = perfil?.tiempoSemanal ?? 6;
   const tronco = rutaDe(rol, base, ciudades, horasSemana); // 0 a 3 pasos
@@ -403,11 +406,14 @@ export default function Ruta() {
   const primerPendienteIdx = tronco.findIndex((p) => !skills.includes(p.skill));
 
   const marcarSabida = (k, si) => {
-    guardarPerfilMotor({
-      skills: si
-        ? Array.from(new Set([...skills, k]))
-        : skills.filter((x) => x !== k),
-    });
+    const nuevas = si
+      ? Array.from(new Set([...skills, k]))
+      : skills.filter((x) => x !== k);
+    guardarPerfilMotor({ skills: nuevas });
+    if (si) {
+      const nuevoPct = calc(rol, nuevas, ciudades).pct;
+      avisar(`Ahora calzas con el ${nuevoPct}% de las ofertas.`);
+    }
   };
 
   // Renderizado del contenido del drawer lateral
@@ -1116,6 +1122,7 @@ export default function Ruta() {
           </aside>
         </>
       )}
+      <Toast texto={toast} />
     </div>
   );
 }
