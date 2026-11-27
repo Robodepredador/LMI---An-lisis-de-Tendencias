@@ -42,6 +42,21 @@
   --sobre-lima-fija:  #2F3A0E;
   --blanco-fijo:      #FFFFFF;
 
+  /* ── Papel del CV ──
+     El documento de "Adaptar mi CV" simula una hoja impresa: fondo blanco fijo
+     y texto oscuro fijo en los dos temas (ver cv-documento.css). Sus resaltes
+     tienen que valer lo mismo en claro y en oscuro igual que --lima-fija, porque
+     son el color del papel y no del tema. Un literal en JSX rompería check-tema,
+     así que viven aquí. */
+  --cv-pendiente: #EFE9FF;   /* mejora lista · texto papel 15.01:1 */
+  --cv-confirmar: #FFF1EC;   /* pendiente de confirmar · 16.09:1 */
+  --cv-aplicada:  #EAF7E0;   /* aplicada · 15.95:1 */
+  --cv-keyword:   #DDF3C8;   /* keyword resaltada · --resalte-fg 10.23:1 */
+
+  /* Caja "Cómo calzas" cuando el match es 100%. Esta SÍ es interfaz: va sobre
+     --bg-surface, así que cambia con el tema. */
+  --match-ok-bg:  #F1FADF;
+
   /* ── Líneas y bordes ── */
   --linea:        #EEEDF8;
   /* #E4E2F3 daba 1.27:1: los campos se veían sin borde. 3.15:1 cumple 1.4.11. */
@@ -142,6 +157,14 @@
   --lima-fija:        #C6F24E;
   --sobre-lima-fija:  #2F3A0E;
   --blanco-fijo:      #FFFFFF;
+
+  /* Mismos valores que en claro: ver el bloque "Papel del CV" de :root. */
+  --cv-pendiente: #EFE9FF;
+  --cv-confirmar: #FFF1EC;
+  --cv-aplicada:  #EAF7E0;
+  --cv-keyword:   #DDF3C8;
+
+  --match-ok-bg:  #27340F;   /* --text-primary 12.06:1 · --dato-4 10.23:1 */
 
   --linea:        #2E2A66;
   --borde-campo:  #6F68A8;

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { CUENTAS_DEMO } from './data/demo.js';
+import { CIUDADES_DEFECTO } from './data/mercado.js';
 
 export const CONSULTAS_GRATIS = 3;
 
@@ -18,6 +19,52 @@ export const CICLOS = ['1ro – 2do', '3ro – 4to', '5to – 6to', '7mo o más'
 
 const iniciales = (nombre) =>
   nombre.trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
+
+// Lo que una cuenta nueva (o recién reseteada) tiene de la capa de experiencia.
+// Función y no literal para que cada cuenta reciba copias frescas de arrays/objetos.
+const EXPERIENCIA_LIMPIA = () => ({
+  // ── Bienvenida y primeros pasos (§1 y §0 del handoff) ──
+  // `cuenta` nace en true: tener sesión abierta ya es haber creado la cuenta.
+  bienvenidaVista: false,
+  primerosPasos: { cuenta: true, cv: false, oferta: false, ruta: false, adaptar: false },
+
+  // ── Diagnóstico con escáner (§2) ──
+  diag: {
+    fase: 'subir',          // 'subir' | 'escaneando' | 'revisar' | 'resultado'
+    archivo: '',
+    progreso: 0,            // 0..1
+    error: '',
+    detectadas: [],         // [{ k, fuente, y }]
+    removidas: [],          // [k]
+    dockerResp: null,       // null | 'si' | 'no'
+    extra: [],              // [k] marcadas en "¿También sabes…?"
+    ciudades: [...CIUDADES_DEFECTO],
+    fuenteAbierta: null,    // k del chip con la caja "DÓNDE VI …" abierta
+  },
+
+  // ── Ofertas (§3) ──
+  ofertasUI: {
+    guardadas: [],          // [idOferta]
+    postuladas: [],         // [idOferta]
+    seleccionada: null,     // idOferta
+    tab: 'rec',             // 'rec' | 'guard' | 'post'
+    modalidad: 'Todas',     // 'Todas' | 'Remoto' | 'Híbrido' | 'Presencial'
+    orden: 'match',         // 'match' | 'fecha'
+    preguntaPostulacion: null, // idOferta con la banda "¿Pudiste postular?" abierta
+  },
+
+  // ── Ruta (§4) ──
+  aprendiendo: [],          // [skill] marcadas "Lo estoy aprendiendo"
+
+  // ── Adaptar mi CV (§5) ──
+  cvUI: {
+    aplicadas: [],          // [idMejora]
+    confirmadas: [],        // [idMejora]
+    descartadas: [],        // [idMejora] "No aplica a mí"
+    seleccionada: null,     // idMejora abierta en el panel
+    vista: 'mejoras',       // 'mejoras' | 'original'
+  },
+});
 
 const estadoInicial = {
   usuario: null,          // { email, nombre, iniciales, rol, ciclo, carrera, universidad, areas, ciudades, tipo }
@@ -50,6 +97,7 @@ const estadoInicial = {
   paywallDestino: null,
   rutaRetornoChat: '/chat',
   pagoReciente: false,
+  ...EXPERIENCIA_LIMPIA(),
 };
 
 // Lo que se guarda de la sesión en su cuenta. Vive en un sitio porque cuatro
@@ -70,6 +118,12 @@ const instantanea = (s) => ({
   perfilMotor: s.perfil,
   diagnostico: s.diagnostico,
   diagnosticosMes: s.diagnosticosMes,
+  bienvenidaVista: s.bienvenidaVista,
+  primerosPasos: s.primerosPasos,
+  diag: s.diag,
+  ofertasUI: s.ofertasUI,
+  aprendiendo: s.aprendiendo,
+  cvUI: s.cvUI,
 });
 
 export const useApp = create(
@@ -117,6 +171,7 @@ export const useApp = create(
           docenteOpcion: null,
           diagnostico: null,
           diagnosticosMes: 0,
+          ...EXPERIENCIA_LIMPIA(),
         };
         set((s) => ({
           cuentas: { ...s.cuentas, [e]: { clave, perfil: identidad, perfilMotor: null, ...limpio } },
@@ -134,6 +189,7 @@ export const useApp = create(
         const cuenta = get().cuentas[e];
         if (!cuenta) return { ok: false, error: 'No existe una cuenta con este correo.' };
         if (cuenta.clave !== clave) return { ok: false, error: 'Contraseña incorrecta.' };
+        const baseExp = EXPERIENCIA_LIMPIA();
         set({
           usuario: cuenta.perfil,
           consultas: cuenta.consultas || [],
@@ -146,6 +202,12 @@ export const useApp = create(
           perfil: cuenta.perfilMotor ?? null,
           diagnostico: cuenta.diagnostico ?? null,
           diagnosticosMes: cuenta.diagnosticosMes ?? 0,
+          bienvenidaVista: cuenta.bienvenidaVista ?? baseExp.bienvenidaVista,
+          primerosPasos: cuenta.primerosPasos ?? baseExp.primerosPasos,
+          diag: cuenta.diag ?? baseExp.diag,
+          ofertasUI: cuenta.ofertasUI ?? baseExp.ofertasUI,
+          aprendiendo: cuenta.aprendiendo ?? baseExp.aprendiendo,
+          cvUI: cuenta.cvUI ?? baseExp.cvUI,
           hiloActual: null,
           pendiente: null,
           rutaRetornoChat: '/chat',
@@ -174,6 +236,7 @@ export const useApp = create(
         // `instantanea`, que lo renombra a `perfilMotor` y deja intacta la
         // identidad.
         const g = cuentas[e];
+        const baseExp = EXPERIENCIA_LIMPIA();
         const estadoCargar = {
           plan: g?.plan ?? demo.estado.plan,
           usadasMes: g?.usadasMes ?? demo.estado.usadasMes ?? 0,
@@ -185,6 +248,12 @@ export const useApp = create(
           perfil: demo.estado.diagnostico === null ? null : (g?.perfilMotor ?? demo.estado.perfil ?? null),
           diagnostico: demo.estado.diagnostico === null ? null : (g?.diagnostico ?? demo.estado.diagnostico ?? null),
           diagnosticosMes: demo.estado.diagnostico === null ? 0 : (g?.diagnosticosMes ?? demo.estado.diagnosticosMes ?? 0),
+          bienvenidaVista: g?.bienvenidaVista ?? demo.estado.bienvenidaVista ?? baseExp.bienvenidaVista,
+          primerosPasos: g?.primerosPasos ?? demo.estado.primerosPasos ?? baseExp.primerosPasos,
+          diag: g?.diag ?? demo.estado.diag ?? baseExp.diag,
+          ofertasUI: g?.ofertasUI ?? demo.estado.ofertasUI ?? baseExp.ofertasUI,
+          aprendiendo: g?.aprendiendo ?? demo.estado.aprendiendo ?? baseExp.aprendiendo,
+          cvUI: g?.cvUI ?? demo.estado.cvUI ?? baseExp.cvUI,
         };
 
         set({
@@ -210,7 +279,7 @@ export const useApp = create(
           const e = u.email.trim().toLowerCase();
           cuentas[e] = { ...(cuentas[e] || { perfil: u }), ...instantanea(get()) };
         }
-        set({ ...estadoInicial, cuentas, periodo: periodoActual() });
+        set({ ...estadoInicial, ...EXPERIENCIA_LIMPIA(), cuentas, periodo: periodoActual() });
       },
 
       actualizarPerfil: (cambios) =>
@@ -360,6 +429,7 @@ export const useApp = create(
             pagos: [],
             diagnostico: null,
             diagnosticosMes: 0,
+            ...EXPERIENCIA_LIMPIA(),
           };
           const cuentas = { ...s.cuentas };
           if (s.usuario?.email) {
@@ -377,6 +447,38 @@ export const useApp = create(
             cuentas,
           };
         }),
+
+      // ── Capa de experiencia (handoff de mejoras UX) ───────────────
+      setDiag: (p) => set((s) => ({ diag: { ...s.diag, ...p } })),
+      setOfertasUI: (p) => set((s) => ({ ofertasUI: { ...s.ofertasUI, ...p } })),
+      setCvUI: (p) => set((s) => ({ cvUI: { ...s.cvUI, ...p } })),
+
+      // `bienvenidaVista` significa «ya la vio», así que abrir la pone en false.
+      abrirBienvenida: () => set({ bienvenidaVista: false }),
+      cerrarBienvenida: () => set({ bienvenidaVista: true }),
+
+      // Marcar un paso es idempotente: nunca se desmarca solo.
+      marcarPaso: (id) =>
+        set((s) =>
+          s.primerosPasos[id] ? {} : { primerosPasos: { ...s.primerosPasos, [id]: true } }
+        ),
+
+      alternarGuardada: (id) =>
+        set((s) => ({
+          ofertasUI: {
+            ...s.ofertasUI,
+            guardadas: s.ofertasUI.guardadas.includes(id)
+              ? s.ofertasUI.guardadas.filter((x) => x !== id)
+              : [...s.ofertasUI.guardadas, id],
+          },
+        })),
+
+      alternarAprendiendo: (skill) =>
+        set((s) => ({
+          aprendiendo: s.aprendiendo.includes(skill)
+            ? s.aprendiendo.filter((x) => x !== skill)
+            : [...s.aprendiendo, skill],
+        })),
 
       // ── Compra ────────────────────────────────────────────────────
       setMetodoPago: (metodoPago) => set({ metodoPago }),
