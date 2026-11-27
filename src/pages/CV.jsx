@@ -2,9 +2,8 @@
 // Muestra la hoja real del CV del estudiante (Frank Li) en formato de documento
 // y permite aplicar mejoras contextuales basadas en el rol objetivo y datos de mercado.
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useApp } from '../store.js';
 import { useMotor } from '../lib/motor.js';
 import { ofertaPorId } from '../lib/mercado.js';
 import { nombreRol } from '../data/mercado.js';
@@ -103,7 +102,6 @@ function TarjetaMejora({ mejora, aplicada, confirmada, onAplicar, onConfirmar, o
 export default function CV() {
   const [params] = useSearchParams();
   const { listo, rol: rolDiagnostico, esPro } = useMotor();
-  const usuario = useApp((s) => s.usuario);
 
   const [rolSeleccionado, setRolSeleccionado] = useState(
     rolDiagnostico || 'desarrollador-backend-jr'
@@ -113,8 +111,18 @@ export default function CV() {
   const [confirmadas, setConfirmadas] = useState([]);
   const [abierta, setAbierta] = useState(null);
   const [copiado, setCopiado] = useState(false);
+  const [toast, setToast] = useState('');
+  const tToast = useRef(null);
+
+  useEffect(() => () => clearTimeout(tToast.current), []);
 
   if (!listo) return <SinDiagnostico que="El adaptador de CV" />;
+
+  const avisar = (t) => {
+    clearTimeout(tToast.current);
+    setToast(t);
+    tToast.current = setTimeout(() => setToast(''), 2600);
+  };
 
   const ofertaId = params.get('oferta');
   const oferta = ofertaId ? ofertaPorId(ofertaId) : null;
@@ -129,8 +137,10 @@ export default function CV() {
   const alternarAplicada = (id) => {
     const mej = buscarMejora(id);
     if (!mej) return;
-    if (mej.confirmar && !estaConfirmada(id) && !estaAplicada(id)) {
-      setConfirmadas((prev) => [...prev, id]);
+    // Quitar una aplicada no necesita permiso: solo aplicarla.
+    if (!estaAplicada(id) && mej.confirmar && !estaConfirmada(id)) {
+      avisar(`Primero confirma que usaste ${mej.confirmar} en ese proyecto.`);
+      return;
     }
     setAplicadas((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
@@ -138,16 +148,22 @@ export default function CV() {
   };
 
   const alternarConfirmada = (id) => {
+    const yaConfirmada = estaConfirmada(id);
     setConfirmadas((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+      yaConfirmada ? prev.filter((x) => x !== id) : [...prev, id]
     );
+    // Desconfirmar también desaplica para no dejar experiencia sin confirmar (B1).
+    if (yaConfirmada && estaAplicada(id)) {
+      setAplicadas((prev) => prev.filter((x) => x !== id));
+    }
   };
 
-  const aplicarTodas = () => {
-    const todosIds = mejoras.map((m) => m.id);
-    const aConfirmarIds = mejoras.filter((m) => m.confirmar).map((m) => m.id);
-    setConfirmadas((prev) => Array.from(new Set([...prev, ...aConfirmarIds])));
-    setAplicadas(todosIds);
+  // Solo las que no piden confirmación. Las otras se aplican una a una, tras confirmar.
+  const listasParaAplicar = mejoras.filter((m) => !m.confirmar && !estaAplicada(m.id));
+
+  const aplicarListas = () => {
+    if (!listasParaAplicar.length) return;
+    setAplicadas((prev) => Array.from(new Set([...prev, ...listasParaAplicar.map((m) => m.id)])));
     setAbierta(null);
   };
 
@@ -283,14 +299,16 @@ export default function CV() {
               <span style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 600 }}>
                 {aplicadas.length} de {mejoras.length} mejoras aplicadas
               </span>
-              <button
-                type="button"
-                className="btn btn--linea"
-                style={{ padding: '6px 14px', fontSize: 12.5, fontWeight: 700 }}
-                onClick={aplicarTodas}
-              >
-                Aplicar todas
-              </button>
+              {listasParaAplicar.length > 0 && (
+                <button
+                  type="button"
+                  className="btn btn--linea"
+                  style={{ padding: '6px 14px', fontSize: 12.5, fontWeight: 700 }}
+                  onClick={aplicarListas}
+                >
+                  Aplicar las {listasParaAplicar.length}
+                </button>
+              )}
             </>
           )}
         </div>
@@ -316,8 +334,11 @@ export default function CV() {
       {/* ── Hoja de CV A4 Document Preview ── */}
       <div className="cv-hoja">
         {/* Cabecera del Documento */}
+        {/* El documento es el CV parseado, no la identidad de la sesión: mezclarlos
+            ponía el nombre de la sesión sobre el contacto de Frank (B2 del handoff).
+            Mientras no haya parseo real de PDF, el CV de la demo es siempre el de Frank. */}
         <div className="cv-hoja-header">
-          <h1 className="cv-hoja-nombre">{usuario?.nombre || CV_FRANK_RAW.nombre}</h1>
+          <h1 className="cv-hoja-nombre">{CV_FRANK_RAW.nombre}</h1>
           <div className="cv-hoja-contacto">{CV_FRANK_RAW.contacto}</div>
         </div>
 
@@ -479,6 +500,21 @@ export default function CV() {
           {copiado ? '✓ Copiado al portapapeles' : 'Copiar texto'}
         </button>
       </div>
+
+      {toast && (
+        <div
+          role="status"
+          className="animate-fade-up"
+          style={{
+            position: 'fixed', left: '50%', bottom: 28, transform: 'translateX(-50%)', zIndex: 60,
+            background: 'var(--bg-noche)', color: 'var(--blanco-fijo)',
+            padding: '12px 22px', borderRadius: 'var(--radio-full)',
+            fontSize: 13.5, fontWeight: 600, boxShadow: 'var(--sombra-panel)',
+          }}
+        >
+          {toast}
+        </div>
+      )}
     </div>
   );
 
