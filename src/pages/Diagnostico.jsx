@@ -13,7 +13,6 @@ import {
 } from '../data/cv_frank.js';
 import { calc, camino, totalDe } from '../lib/mercado.js';
 import StepperDiagnostico from '../components/StepperDiagnostico.jsx';
-import Lumi from '../mascota/Lumi.jsx';
 import '../theme/cv-documento.css';
 
 const MAX_MB = 5;
@@ -447,29 +446,26 @@ export default function Diagnostico() {
     },
   ];
 
-  const poseLumi = diag.error ? 'alerta' : fase === 'escaneando' ? 'piensa' : 'saluda';
-
   return (
     <div className="panel panel--diagnostico">
-      {/* Cabecera */}
-      <div className="diag-cabecera animate-fade-up">
-        <div className="diag-cabecera__lumi">
-          <Lumi pose={poseLumi} alto={76} />
-        </div>
-        <div className="diag-cabecera__texto">
-          <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)' }}>
-            Mi diagnóstico
-          </span>
-          <h1 className="display display--pag" style={{ margin: 0, lineHeight: 1.15 }}>
-            {TITULO[fase]}
-          </h1>
-          <p style={{ fontSize: 14.5, color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
-            {SUBTITULO[fase]}
-          </p>
-        </div>
-      </div>
-
       <StepperDiagnostico paso={stepIdx} />
+
+      <div className="pila animate-fade-up" style={{ gap: 4 }}>
+        <h2
+          style={{
+            fontFamily: 'var(--font-display)',
+            fontSize: 22,
+            fontWeight: 700,
+            margin: 0,
+            lineHeight: 1.2,
+          }}
+        >
+          {TITULO[fase]}
+        </h2>
+        <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.45, margin: 0 }}>
+          {SUBTITULO[fase]}
+        </p>
+      </div>
 
       {/* ── Fase 1 · Subir CV ── */}
       {fase === 'subir' && (

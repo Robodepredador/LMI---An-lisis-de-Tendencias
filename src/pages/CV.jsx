@@ -879,98 +879,89 @@ export default function CV() {
 
   return (
     <div className={esPro ? 'panel panel--cv' : 'panel'}>
-      {/* Cabecera unificada del editor (título + rol + controles de vista y exportación) */}
-      <div className="cv-topbar">
-        <div className="fila" style={{ gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          <h1
-            style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: 20,
-              fontWeight: 700,
-              margin: 0,
-              color: 'var(--text-primary)',
-            }}
-          >
-            Editor de CV
-          </h1>
-          <span className="insignia">{nombreRol(rol)}</span>
-          {oferta && (
-            <span
-              className="fila"
-              style={{
-                gap: 6,
-                padding: '4px 10px',
-                borderRadius: 'var(--radio-full)',
-                background: 'var(--bg-elevated)',
-                border: '1px solid var(--linea)',
-                fontSize: 12,
-                fontWeight: 600,
-              }}
-            >
-              <span>
-                Oferta: {oferta.puesto} ({oferta.empresa})
-              </span>
-              <button
-                type="button"
-                onClick={quitarOfertaParam}
-                aria-label="Quitar oferta de referencia"
+      {/* Barra de controles del editor (vista, oferta contextual y exportación) */}
+      {(esPro || oferta) && (
+        <div className="cv-topbar">
+          <div className="fila" style={{ gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            {esPro && (
+              <div className="cv-selector-vistas">
+                <button
+                  type="button"
+                  aria-pressed={cvUI.vista === 'mejoras'}
+                  className={`cv-btn-vista${cvUI.vista === 'mejoras' ? ' cv-btn-vista--activo' : ''}`}
+                  onClick={() => setCvUI({ vista: 'mejoras' })}
+                >
+                  Con mejoras
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={cvUI.vista === 'original'}
+                  className={`cv-btn-vista${cvUI.vista === 'original' ? ' cv-btn-vista--activo' : ''}`}
+                  onClick={() => setCvUI({ vista: 'original', seleccionada: null })}
+                >
+                  Original
+                </button>
+              </div>
+            )}
+            {oferta && (
+              <span
+                className="fila"
                 style={{
-                  background: 'none',
-                  border: 0,
-                  padding: 0,
-                  color: 'var(--text-secondary)',
-                  fontSize: 14,
-                  lineHeight: 1,
-                  cursor: 'pointer',
+                  gap: 6,
+                  padding: '4px 10px',
+                  borderRadius: 'var(--radio-full)',
+                  background: 'var(--bg-elevated)',
+                  border: '1px solid var(--linea)',
+                  fontSize: 12,
+                  fontWeight: 600,
                 }}
               >
-                ×
-              </button>
-            </span>
-          )}
-        </div>
+                <span>
+                  Oferta: {oferta.puesto} ({oferta.empresa})
+                </span>
+                <button
+                  type="button"
+                  onClick={quitarOfertaParam}
+                  aria-label="Quitar oferta de referencia"
+                  style={{
+                    background: 'none',
+                    border: 0,
+                    padding: 0,
+                    color: 'var(--text-secondary)',
+                    fontSize: 14,
+                    lineHeight: 1,
+                    cursor: 'pointer',
+                  }}
+                >
+                  ×
+                </button>
+              </span>
+            )}
+          </div>
 
-        {esPro && (
-          <div className="fila" style={{ gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-            <div className="cv-selector-vistas">
+          {esPro && (
+            <div className="fila" style={{ gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
               <button
                 type="button"
-                aria-pressed={cvUI.vista === 'mejoras'}
-                className={`cv-btn-vista${cvUI.vista === 'mejoras' ? ' cv-btn-vista--activo' : ''}`}
-                onClick={() => setCvUI({ vista: 'mejoras' })}
+                className="btn btn--linea"
+                style={{ padding: '7px 14px', fontSize: 13 }}
+                onClick={copiarTexto}
               >
-                Con mejoras
+                {copiado ? '✓ Copiado' : 'Copiar texto'}
               </button>
+              {/* Descargar PDF usa la impresión nativa con @media print de cv-documento.css. */}
               <button
                 type="button"
-                aria-pressed={cvUI.vista === 'original'}
-                className={`cv-btn-vista${cvUI.vista === 'original' ? ' cv-btn-vista--activo' : ''}`}
-                onClick={() => setCvUI({ vista: 'original', seleccionada: null })}
+                className="btn-noche"
+                style={{ padding: '8px 16px', fontSize: 13 }}
+                onClick={() => window.print()}
               >
-                Original
+                Descargar PDF
               </button>
             </div>
-
-            <button
-              type="button"
-              className="btn btn--linea"
-              style={{ padding: '7px 14px', fontSize: 13 }}
-              onClick={copiarTexto}
-            >
-              {copiado ? '✓ Copiado' : 'Copiar texto'}
-            </button>
-            {/* Descargar PDF usa la impresión nativa con @media print de cv-documento.css. */}
-            <button
-              type="button"
-              className="btn-noche"
-              style={{ padding: '8px 16px', fontSize: 13 }}
-              onClick={() => window.print()}
-            >
-              Descargar PDF
-            </button>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
 
       {esPro ? (
         contenido

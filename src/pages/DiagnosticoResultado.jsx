@@ -6,7 +6,6 @@ import { nombreRol } from '../data/mercado.js';
 import { calc, ordenarOfertas, rutaDe } from '../lib/mercado.js';
 import { useMotor } from '../lib/motor.js';
 import StepperDiagnostico from '../components/StepperDiagnostico.jsx';
-import Lumi from '../mascota/Lumi.jsx';
 
 export default function DiagnosticoResultado() {
   const ir = useNavigate();
@@ -25,27 +24,6 @@ export default function DiagnosticoResultado() {
 
   return (
     <div className="panel panel--diagnostico panel--resultado">
-      {/* Cabecera */}
-      <div className="diag-cabecera animate-fade-up" style={{ gap: 16 }}>
-        <div className="diag-cabecera__lumi">
-          <Lumi pose={hoy.suficiente && hoy.pct >= 50 ? 'celebra' : 'piensa'} alto={64} />
-        </div>
-        <div className="diag-cabecera__texto" style={{ gap: 4 }}>
-          <div className="fila" style={{ gap: 8, alignItems: 'center' }}>
-            <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)' }}>
-              Mi diagnóstico
-            </span>
-            <span className="insignia">{nombreRol(rol)}</span>
-          </div>
-          <h1 className="display" style={{ margin: 0, fontSize: 'clamp(26px, 3vw, 34px)', lineHeight: 1.1 }}>
-            Resumen de tu perfil
-          </h1>
-          <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.45, margin: 0 }}>
-            Compatibilidad actual para {nombreRol(rol)} en {ciudades.join(', ')}.
-          </p>
-        </div>
-      </div>
-
       <StepperDiagnostico paso={3} />
 
       <div className="resultado-grid animate-fade-up">

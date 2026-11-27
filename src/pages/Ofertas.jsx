@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../store.js';
-import { nombreRol, urlPortal } from '../data/mercado.js';
+import { urlPortal } from '../data/mercado.js';
 import { calc, estadoRequisito, ordenarOfertas, rutaDe } from '../lib/mercado.js';
 import { BloqueoPro, SinDiagnostico } from '../components/mercado.jsx';
 import Toast from '../components/Toast.jsx';
@@ -810,44 +810,40 @@ export default function Ofertas() {
     </div>
   );
 
-  const poseLumi = !activa ? 'saluda' : activa.pct === 100 ? 'celebra' : 'piensa';
-
   return (
     <div className={esPro ? 'panel panel--ofertas' : 'panel'}>
-      {/* Cabecera */}
-      <div className="diag-cabecera animate-fade-up" style={{ flex: 'none' }}>
-        <div className="diag-cabecera__lumi">
-          <Lumi pose={poseLumi} alto={68} />
-        </div>
-        <div className="diag-cabecera__texto">
-          <div className="fila" style={{ gap: 8, alignItems: 'center' }}>
-            <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)' }}>
-              Ofertas para mí
-            </span>
-            <span className="insignia">{nombreRol(rol)}</span>
-          </div>
-          <h1 className="display display--pag" style={{ margin: 0 }}>
+      {/* Resumen compacto (el título y el rol viven en la barra superior) */}
+      <div
+        className="fila"
+        style={{
+          flex: 'none',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 12,
+          flexWrap: 'wrap',
+        }}
+      >
+        <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
+          <strong style={{ color: 'var(--text-primary)' }}>
             {k === 1 ? '1 oferta compatible para postular' : `${k} ofertas compatibles para postular`}
-          </h1>
-          <p style={{ fontSize: 14.5, color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
-            {resto} avisos adicionales con brechas menores, ordenados por requisitos obligatorios cumplidos.{' '}
-            <button
-              type="button"
-              onClick={() => setNotaAbierta((v) => !v)}
-              style={{
-                background: 'none',
-                border: 0,
-                padding: 0,
-                color: 'var(--accent)',
-                fontSize: 14,
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              ¿De dónde salen?
-            </button>
-          </p>
-        </div>
+          </strong>{' '}
+          ({resto} con brechas menores, ordenadas por requisitos cumplidos).
+        </p>
+        <button
+          type="button"
+          onClick={() => setNotaAbierta((v) => !v)}
+          style={{
+            background: 'none',
+            border: 0,
+            padding: 0,
+            color: 'var(--accent)',
+            fontSize: 13,
+            fontWeight: 700,
+            cursor: 'pointer',
+          }}
+        >
+          {notaAbierta ? 'Ocultar origen' : '¿De dónde salen?'}
+        </button>
       </div>
 
       {notaAbierta && (

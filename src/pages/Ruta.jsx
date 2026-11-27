@@ -1241,31 +1241,12 @@ export default function Ruta() {
     </div>
   );
 
-  const poseLumi = primerPendienteIdx === -1 ? 'celebra' : 'piensa';
-
   return (
-    <div className="panel">
-      {/* Cabecera */}
-      <div className="diag-cabecera animate-fade-up">
-        <div className="diag-cabecera__lumi">
-          <Lumi pose={poseLumi} alto={68} />
-        </div>
-        <div className="diag-cabecera__texto">
-          <div className="fila" style={{ gap: 8, alignItems: 'center' }}>
-            <span className="eti" style={{ fontWeight: 700, color: 'var(--accent)' }}>
-              Ruta de aprendizaje
-            </span>
-            <span className="insignia">{nombreRol(rol)}</span>
-          </div>
-          <h1 className="display display--pag" style={{ margin: 0 }}>
-            Plan de aprendizaje para {nombreRol(rol)}
-          </h1>
-          <p style={{ fontSize: 14.5, color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
-            Compatibilidad actual: {pctHoy}%. Selecciona una habilidad para abrir su guía de
-            estudio, conceptos clave, pasos prácticos y recursos.
-          </p>
-        </div>
-      </div>
+    <div className="panel" style={{ paddingTop: 20, gap: 18 }}>
+      <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.45, margin: 0 }}>
+        <strong style={{ color: 'var(--text-primary)' }}>Compatibilidad actual: {pctHoy}%.</strong>{' '}
+        Selecciona una habilidad para abrir su guía de estudio, conceptos clave, pasos prácticos y recursos.
+      </p>
 
       {esPro ? (
         contenido

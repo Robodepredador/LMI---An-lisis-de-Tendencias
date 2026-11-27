@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { CONSULTAS_GRATIS, DIAGNOSTICOS_GRATIS, useApp } from '../store.js';
 import { getTenant } from '../data/tenant.js';
+import { nombreRol } from '../data/mercado.js';
 import { proximaRenovacion } from '../data/contenido.js';
 import Paywall from '../components/Paywall.jsx';
 import Bienvenida from '../components/Bienvenida.jsx';
@@ -131,6 +132,7 @@ export default function AppShell() {
   const charlas = useMemo(() => useApp.getState().conversaciones(), [consultas]);
   const nuevaConsulta = useApp((s) => s.nuevaConsulta);
   const diagnostico = useApp((s) => s.diagnostico);
+  const rolPerfil = useApp((s) => s.perfil?.rol);
   const plan = useApp((s) => s.plan);
   const bienvenidaVista = useApp((s) => s.bienvenidaVista);
   const cerrarBienvenida = useApp((s) => s.cerrarBienvenida);
@@ -146,11 +148,27 @@ export default function AppShell() {
 
   const esDocente = usuario.tipo === 'docente';
   const esPro = plan === 'pro' || plan === 'institucional';
+  const rolActivo = diagnostico?.rol || rolPerfil;
   const bienvenidaAbierta = !esDocente && (!bienvenidaVista || guiaAbierta);
   const cerrarGuia = () => {
     cerrarBienvenida();
     setGuiaAbierta(false);
   };
+
+  // Título contextual de la vista activa para la barra superior
+  const charlaActiva = charlas.find((h) => pathname === `/chat/${h.id}`);
+  const metaBarra = (() => {
+    if (esDocente || pathname.startsWith('/docente')) return { titulo: 'Panel docente', rol: false };
+    if (pathname.startsWith('/diagnostico')) return { titulo: 'Mi diagnóstico', rol: Boolean(diagnostico && rolActivo) };
+    if (pathname.startsWith('/ofertas')) return { titulo: 'Ofertas para mí', rol: Boolean(rolActivo) };
+    if (pathname.startsWith('/ruta')) return { titulo: 'Ruta de aprendizaje', rol: Boolean(rolActivo) };
+    if (pathname.startsWith('/cv')) return { titulo: 'Adaptar mi CV', rol: Boolean(rolActivo) };
+    return {
+      titulo: 'Consultar a Lumi',
+      rol: false,
+      sub: charlaActiva?.titulo || null,
+    };
+  })();
 
   // "Mi diagnóstico" lleva al reporte si ya existe uno: entrar a mirarlo no
   // consume el cupo del mes (§7.8).
@@ -288,6 +306,49 @@ export default function AppShell() {
                 <strong style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.01em' }}>{tenant.name}</strong>
               </button>
             )}
+            <div
+              className="fila"
+              style={{
+                gap: 10,
+                alignItems: 'center',
+                minWidth: 0,
+                paddingLeft: !sidebarAbierta ? 10 : 4,
+                borderLeft: !sidebarAbierta ? '1px solid var(--linea)' : 'none',
+              }}
+            >
+              <h1
+                style={{
+                  fontFamily: 'var(--font-display)',
+                  fontSize: 18,
+                  fontWeight: 700,
+                  margin: 0,
+                  color: 'var(--text-primary)',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {metaBarra.titulo}
+              </h1>
+              {metaBarra.rol && rolActivo && (
+                <span className="insignia" style={{ whiteSpace: 'nowrap' }}>
+                  {nombreRol(rolActivo)}
+                </span>
+              )}
+              {metaBarra.sub && (
+                <span
+                  style={{
+                    fontSize: 13,
+                    color: 'var(--text-secondary)',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    maxWidth: 280,
+                  }}
+                  title={metaBarra.sub}
+                >
+                  {metaBarra.sub}
+                </span>
+              )}
+            </div>
           </div>
           <div className="fila" style={{ gap: 12, alignItems: 'center' }}>
             {!esDocente && <PrimerosPasos />}
